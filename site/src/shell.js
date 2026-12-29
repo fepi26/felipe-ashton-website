@@ -21,7 +21,7 @@ const link = (label, url) =>
   `<a href="${url}" target="_blank" rel="noopener">${label}</a>`;
 const CREDITS = `
   <p>Globe built with ${link('God’s Eye View', 'https://github.com/bilawalsidhu/gods-eye-view')}, © 2026 Bilawal Sidhu, ${link('MIT License', 'https://github.com/bilawalsidhu/gods-eye-view/blob/main/LICENSE')}. God’s Eye View™ is a trademark of Metaversity LLC. Drawn with ${link('CesiumJS', 'https://cesium.com/platform/cesiumjs/')}.</p>
-  <p>Coastlines, land and cities: made with ${link('Natural Earth', 'https://www.naturalearthdata.com/')}. News: ${link('GDELT Project', 'https://www.gdeltproject.org/')}, conflict events only. Flights: ${link('OpenSky Network', 'https://opensky-network.org/')} or ${link('adsb.lol', 'https://www.adsb.lol/')} (ODbL). Satellites: ${link('CelesTrak', 'https://celestrak.org/')}. Radar: ${link('NOAA nowCOAST', 'https://nowcoast.noaa.gov/')}. Fires: ${link('NASA FIRMS', 'https://earthdata.nasa.gov/firms')}. Cameras: ${link('USGS', 'https://apps.usgs.gov/hivis/')}.</p>`;
+  <p>Coastlines, land and cities: made with ${link('Natural Earth', 'https://www.naturalearthdata.com/')}. News: ${link('GDELT Project', 'https://www.gdeltproject.org/')}, conflict events only. Flights: ${link('OpenSky Network', 'https://opensky-network.org/')} or ${link('adsb.lol', 'https://www.adsb.lol/')} (ODbL). Satellites: ${link('CelesTrak', 'https://celestrak.org/')}. Radar: ${link('NOAA nowCOAST', 'https://nowcoast.noaa.gov/')}. Fires: ${link('NASA FIRMS', 'https://earthdata.nasa.gov/firms')}.</p>`;
 
 const root = document.documentElement;
 const here = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');

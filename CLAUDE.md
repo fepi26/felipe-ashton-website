@@ -58,7 +58,7 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
   soft grey rim and one thin ring around it. Real
   geography from public-domain Natural Earth. Not a satellite photo, not a sketch.
 - **City lights** are points that show only while the menu is open.
-- **Color:** terracotta flights; yellow news; neutral fires and cameras; dim blue
+- **Color:** terracotta flights; yellow news; neutral fires; dim blue
   satellites, drawn with a cabin and two solar wings. Markers must be readable in both themes.
 - **Type:** Manrope; JetBrains Mono for small labels. Load them properly.
 - Data credits sit behind a small "i" button.
@@ -78,8 +78,8 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
 - Right: the globe, large and cut off by the screen's edge, spinning by itself, right to
   left (deliberately the reverse of the real Earth). About 90 seconds a turn.
 - Over the globe, bottom right: the card, with category tag, source, time, headline,
-  picture if there is one, a "Read story" link and a button that closes it. Image,
-  headline and link open the source in a new tab. It shows the latest story by default.
+  a "Read story" link and a button that closes it. The headline and link
+  open the source in a new tab. It shows the latest story by default.
 - Top right: "i", theme and three-line menu buttons.
 - Bottom left: copyright, and the number of flights shown with their real source. Say "in
   the air" only for a worldwide count (OpenSky), not for adsb.lol's regions.
@@ -87,12 +87,13 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
   the bottom lines.
 
 ### Globe layers and clicking
-- Layers: news, satellites, flights, weather, fires, cameras. No ships for now
+- Layers: news, satellites, flights, weather, fires. No cameras (removed at my
+  request) and no ships for now
   (AISStream ends December 31, 2026).
 - Positions come from the source data; satellites are propagated from orbit data as
   God's Eye View does, and keep moving. Markers behind the Earth are hidden.
 - Clicking any marker shows it in the same card, reopening it if closed: name, type, key
-  facts, source link, and the camera picture for cameras. Clicking empty space returns to
+  facts and source link. Clicking empty space returns to
   latest news.
 - Weather is US rain radar in muted blue, green, amber and red. It must not overwhelm the
   globe.

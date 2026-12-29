@@ -39,16 +39,6 @@ export function createCard(card, { onClose }) {
     hide: () => (card.hidden = true),
     show(record) {
       const parts = [close];
-      if (record.image) {
-        const link = newTabLink(record.link.url, 'card-image');
-        const image = element('img');
-        image.src = record.image;
-        image.alt = `Camera picture: ${record.title}`;
-        // A picture that does not load leaves a card of text.
-        image.addEventListener('error', () => link.remove());
-        link.append(image);
-        parts.push(link);
-      }
       const meta = element('p', 'card-meta');
       meta.append(element('span', 'tag', record.tag), record.source);
       if (Number.isFinite(record.time))

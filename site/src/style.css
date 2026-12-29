@@ -365,27 +365,10 @@ footer p {
   margin: 0;
 }
 
-.card-image {
-  display: block;
-  margin: 34px 0 14px;
-}
-
-.card-image img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 7px;
-  object-fit: cover;
-}
-
 .card-meta {
   padding-right: 30px;
   color: var(--soft);
   font-size: 12px;
-}
-
-.card-image + .card-meta {
-  padding-right: 0;
 }
 
 .tag {

@@ -109,7 +109,7 @@ void main() {
   out_FragColor = vec4((u_color.rgb * glow + u_body.rgb * body) / alpha, alpha);
 }`;
 
-export const SHAPES = { dot: 0, arrow: 1, ring: 2, square: 3, satellite: 4 };
+export const SHAPES = { dot: 0, arrow: 1, ring: 2, satellite: 3 };
 
 /** Live markers: moved on by their speed, and hidden behind the Earth. */
 export const markerVertexShader = (radius) => `
@@ -164,8 +164,6 @@ void main() {
     d = max(across - (r - along) * 0.3, -along - r * 0.75);
   } else if (u_shape < 2.5) {
     d = abs(length(p) - r + u_pixelRatio) - 0.7 * u_pixelRatio;
-  } else if (u_shape < 3.5) {
-    d = max(abs(p.x), abs(p.y)) - r;
   } else {
     // A cabin along the heading, with a solar wing on each side.
     vec2 q = vec2(dot(p, v_heading), abs(dot(p, vec2(-v_heading.y, v_heading.x)))) / r;

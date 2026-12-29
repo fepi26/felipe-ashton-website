@@ -162,22 +162,6 @@ function fireRecords({ fires }) {
   });
 }
 
-function cameraRecords({ cameras }) {
-  return cameras.map(({ id, name, city, lat, lon, url }) => ({
-    position: place(lon, lat),
-    tag: 'Camera',
-    source: 'U.S. Geological Survey',
-    title: name,
-    facts: [city],
-    image: url,
-    link: {
-      label: 'View on USGS',
-      url: `https://apps.usgs.gov/hivis/camera/${encodeURIComponent(id.replace(/^usgs-hivis-/, ''))}`,
-    },
-    note: 'Newest picture, taken within the last day',
-  }));
-}
-
 /** Loads the image, or fails. */
 async function radarImage({ image, bounds }) {
   const element = new Image();
@@ -244,7 +228,6 @@ export function startLiveLayers(globe, { onNews, onFlights }) {
     },
   );
   keep('fires', 30, ...markers('fires', fireRecords));
-  keep('cameras', 60, ...markers('cameras', cameraRecords));
   keep(
     'radar',
     5,

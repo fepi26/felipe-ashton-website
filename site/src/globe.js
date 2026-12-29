@@ -59,13 +59,6 @@ const MARKERS = {
     touch: 4,
     shape: 'dot',
   },
-  cameras: {
-    dark: rgba('#f1ece2', 0.8),
-    light: rgba('#3a352d', 0.8),
-    size: 4,
-    touch: 4.5,
-    shape: 'square',
-  },
   flights: {
     dark: rgba('#c97a68', 0.85),
     light: rgba('#a8503c', 0.85),
