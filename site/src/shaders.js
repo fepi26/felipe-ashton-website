@@ -84,16 +84,113 @@ void main() {
   gl_Position = czm_modelViewProjectionRelativeToEye * p;
 }`;
 
-/** @param {number} radius The Earth's, metres. @param {number} reach In radii. */
-export const glowFragmentShader = (radius, reach) => `
+/**
+ * The Earth's body, its rim and the thin ring around it.
+ * @param {number} radius The Earth's, metres.
+ * @param {number} reach How far out the shell reaches, in radii.
+ * @param {number} ring The ring's size, in radii.
+ */
+export const glowFragmentShader = (radius, reach, ring) => `
 uniform vec4 u_color;
+uniform vec4 u_body;
 in vec3 v_positionEC;
 void main() {
   // The closest this pixel's ray comes to the Earth's center, in radii.
   float miss = length(cross(normalize(v_positionEC), czm_view[3].xyz)) / ${radius.toFixed(1)};
+  float edge = fwidth(miss);
+  float outsideEarth = smoothstep(1.0 - edge, 1.0 + edge, miss);
   float inside = 0.07 + 0.6 * pow(min(miss, 1.0), 9.0);
   float outside = 0.5 * pow(clamp((${reach.toFixed(3)} - miss) / ${(reach - 1).toFixed(3)}, 0.0, 1.0), 3.0);
-  float edge = fwidth(miss);
-  float alpha = mix(inside, outside, smoothstep(1.0 - edge, 1.0 + edge, miss));
-  out_FragColor = vec4(u_color.rgb, u_color.a * alpha);
+  float line = 0.55 * (1.0 - smoothstep(0.4, 1.4, abs(miss - ${ring.toFixed(3)}) / edge));
+  float glow = u_color.a * max(mix(inside, outside, outsideEarth), line);
+  float body = u_body.a * (1.0 - outsideEarth) * (1.0 - glow);
+  float alpha = glow + body;
+  if (alpha < 0.002) discard;
+  out_FragColor = vec4((u_color.rgb * glow + u_body.rgb * body) / alpha, alpha);
+}`;
+
+export const SHAPES = { dot: 0, arrow: 1, ring: 2, square: 3 };
+
+/** Live markers: moved on by their speed, and hidden behind the Earth. */
+export const markerVertexShader = (radius) => `
+in vec3 position3DHigh;
+in vec3 position3DLow;
+in vec3 velocity;
+in float batchId;
+uniform float u_pixelRatio;
+uniform float u_size;
+uniform float u_age;
+flat out vec2 v_heading;
+flat out float v_pixels;
+void main() {
+  vec3 start = position3DHigh + position3DLow;
+  vec3 world = normalize(start + velocity * u_age) * length(start);
+  vec3 positionEC = (czm_view * vec4(world, 1.0)).xyz;
+  vec3 centerEC = czm_view[3].xyz;
+  bool behind = dot(positionEC - centerEC, positionEC) > 0.0 &&
+    length(cross(normalize(positionEC), centerEC)) < ${radius.toFixed(1)};
+  gl_Position = czm_projection * vec4(positionEC, 1.0);
+  vec4 ahead = czm_viewProjection * vec4(world + velocity * 300.0, 1.0);
+  vec2 heading = ahead.xy / ahead.w - gl_Position.xy / gl_Position.w;
+  v_heading = length(heading) > 0.0 ? normalize(heading) : vec2(0.0, 1.0);
+  v_pixels = u_size * u_pixelRatio + 2.0;
+  gl_PointSize = v_pixels;
+  // Outside the view: not drawn.
+  if (behind) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+
+export const MARKER_FS = `
+uniform vec4 u_color;
+uniform float u_shape;
+uniform float u_pixelRatio;
+flat in vec2 v_heading;
+flat in float v_pixels;
+void main() {
+  vec2 p = (gl_PointCoord - 0.5) * vec2(v_pixels, -v_pixels);
+  float r = v_pixels * 0.5 - 1.0;
+  float d;
+  if (u_shape < 0.5) {
+    d = length(p) - r;
+  } else if (u_shape < 1.5) {
+    // A slim arrowhead along the heading.
+    float along = dot(p, v_heading);
+    float across = abs(dot(p, vec2(-v_heading.y, v_heading.x)));
+    d = max(across - (r - along) * 0.3, -along - r * 0.75);
+  } else if (u_shape < 2.5) {
+    d = abs(length(p) - r + u_pixelRatio) - 0.7 * u_pixelRatio;
+  } else {
+    d = max(abs(p.x), abs(p.y)) - r;
+  }
+  float alpha = u_color.a * clamp(0.5 - d, 0.0, 1.0);
+  if (alpha < 0.01) discard;
+  out_FragColor = vec4(u_color.rgb, alpha);
+}`;
+
+/** The rain radar image, on the near side only. */
+export const RADAR_VS = `
+in vec3 position3DHigh;
+in vec3 position3DLow;
+in vec2 st;
+in float batchId;
+out float v_facing;
+out vec2 v_st;
+${FACING}
+void main() {
+  vec4 p = czm_computePosition();
+  v_facing = facingOf((czm_modelViewRelativeToEye * p).xyz);
+  v_st = st;
+  gl_Position = czm_modelViewProjectionRelativeToEye * p;
+}`;
+
+export const RADAR_FS = `${FRAGMENT_UNIFORMS}
+in vec2 v_st;
+void main() {
+  czm_materialInput materialInput;
+  materialInput.s = v_st.s;
+  materialInput.st = v_st;
+  materialInput.str = vec3(v_st, 0.0);
+  float rain = czm_getMaterial(materialInput).alpha;
+  float alpha = u_color.a * rain * strength();
+  if (alpha < 0.01) discard;
+  out_FragColor = vec4(u_color.rgb, alpha);
 }`;

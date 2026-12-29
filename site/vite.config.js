@@ -1,20 +1,81 @@
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { createBrowserViteConfig } from '../build/vite.js';
+
+const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
+
+/** Answers `/api/*` with the Vercel Functions while working locally. */
+function localFunctions() {
+  const use = ({ middlewares }) => {
+    middlewares.use('/api', async (request, response, next) => {
+      const name = /^\/([a-z]+)(?:\?|$)/.exec(request.url)?.[1];
+      if (!name) return next();
+      try {
+        const file = await import(
+          new URL(`../api/${name}.js`, import.meta.url)
+        );
+        await file.default(request, response);
+      } catch (error) {
+        next(error);
+      }
+    });
+  };
+  return {
+    name: 'local-functions',
+    configureServer: use,
+    configurePreviewServer: use,
+  };
+}
+
+/** Cesium only on the home page, and without holding up its text. */
+const cesiumOnHomeOnly = {
+  name: 'cesium-on-home-only',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html, { path: page }) =>
+      page === '/index.html'
+        ? html.replace(
+            /<script src="([^"]*Cesium\.js)">/,
+            '<script defer src="$1">',
+          )
+        : html
+            .replace(/\s*<script src="[^"]*Cesium\.js"><\/script>/, '')
+            .replace(/\s*<link rel="stylesheet" href="[^"]*widgets\.css">/, ''),
+  },
+};
 
 /**
  * The personal website. It uses God's Eye View's browser build settings, and
  * none of its development server's data routes. God's Eye View's own page
  * still runs from the repository root (`npm run dev`).
  */
-export default defineConfig(({ command }) => {
-  const config = createBrowserViteConfig({ command, publicDir: false });
+export default defineConfig(({ command, mode }) => {
+  Object.assign(process.env, {
+    ...loadEnv(mode, path('..'), ''),
+    ...process.env,
+  });
+  const config = createBrowserViteConfig({ command });
   return {
     ...config,
-    root: fileURLToPath(new URL('.', import.meta.url)),
+    plugins: [...config.plugins, localFunctions(), cesiumOnHomeOnly],
+    root: path('.'),
     envDir: false,
     // The shared settings pre-bundle packages only God's Eye View's page uses.
     optimizeDeps: {},
-    build: { ...config.build, outDir: 'dist', emptyOutDir: true },
+    build: {
+      ...config.build,
+      // The first version whose CSS and scripts this site's pages need.
+      target: ['es2022', 'chrome111', 'edge111', 'firefox113', 'safari16.4'],
+      outDir: 'dist',
+      emptyOutDir: true,
+      rolldownOptions: {
+        input: [
+          'index.html',
+          'projects/index.html',
+          'writing/index.html',
+          'writing/read/index.html',
+        ].map((page) => path(page)),
+      },
+    },
   };
 });

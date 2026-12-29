@@ -6,8 +6,13 @@ import {
   glowFragmentShader,
   LINE_FS,
   LINE_VS,
+  MARKER_FS,
+  markerVertexShader,
   POINT_FS,
   POINT_VS,
+  RADAR_FS,
+  RADAR_VS,
+  SHAPES,
 } from './shaders.js';
 
 const SECONDS_PER_TURN = 90;
@@ -19,26 +24,73 @@ const GLOW_REACH = 1.2;
 
 const rgba = (css, alpha) =>
   Cesium.Color.fromCssColorString(css).withAlpha(alpha);
-const CLEAR = rgba('#fff', 0);
 
-/** Each part's color on white and on black, and its strength on the far side. */
+/** The ring's size: the height of the International Space Station's orbit. */
+const RING = 1 + 420_000 / RADIUS;
+
+/** Each part's color in the dark and light themes, and its far-side strength. */
 const LOOKS = {
-  grid: { day: rgba('#5f8ba6', 0.24), night: rgba('#8fd0f5', 0.17), far: 0.35 },
-  coast: { day: rgba('#0b1822', 0.92), night: rgba('#b4e2fb', 0.9), far: 0.16 },
-  land: { day: rgba('#24465a', 0.62), night: rgba('#6db7e0', 0.42), far: 0 },
-  cities: { day: CLEAR, night: rgba('#f2faff', 0.95), far: 0 },
-  glow: { day: rgba('#7cc4ee', 0.62), night: rgba('#58b4ea', 0.75), far: 1 },
+  grid: {
+    dark: rgba('#8fd0f5', 0.17),
+    light: rgba('#5f8ba6', 0.24),
+    far: 0.35,
+  },
+  coast: {
+    dark: rgba('#b4e2fb', 0.8),
+    light: rgba('#0b1822', 0.85),
+    far: 0.16,
+  },
+  land: { dark: rgba('#6db7e0', 0.4), light: rgba('#24465a', 0.5), far: 0 },
+  cities: { dark: rgba('#f2faff', 0.95), light: rgba('#1f77a8', 0.9), far: 0 },
+  glow: { dark: rgba('#58b4ea', 0.75), light: rgba('#7cc4ee', 0.62), far: 1 },
+  radar: { dark: rgba('#a9dcfa', 0.6), light: rgba('#3f8fc0', 0.6), far: 0 },
 };
+/** What the Earth's body lays over the page behind it. */
+const BODY = { dark: rgba('#05080b', 0.55), light: rgba('#ffffff', 0.35) };
 
-/** Globe width on screen, in CSS pixels. */
-const globeDiameter = (width, height) =>
-  width < 768
-    ? Math.min(width * 0.8, height * 0.5)
-    : Math.min(width * 0.3, height * 0.6);
+const MARKERS = {
+  fires: {
+    dark: rgba('#d8d2c6', 0.6),
+    light: rgba('#5d564a', 0.6),
+    size: 2.6,
+    shape: 'dot',
+  },
+  cameras: {
+    dark: rgba('#f1ece2', 0.85),
+    light: rgba('#3a352d', 0.8),
+    size: 4,
+    shape: 'square',
+  },
+  flights: {
+    dark: rgba('#7cc8f5', 0.95),
+    light: rgba('#1c78ad', 0.95),
+    size: 5.5,
+    shape: 'arrow',
+  },
+  satellites: {
+    dark: rgba('#4d8fbd', 0.9),
+    light: rgba('#6fa3c4', 0.95),
+    size: 4.5,
+    shape: 'dot',
+  },
+  news: {
+    dark: rgba('#f2c94c', 1),
+    light: rgba('#c98a00', 1),
+    size: 7.5,
+    shape: 'dot',
+  },
+  selected: {
+    dark: rgba('#ffffff', 1),
+    light: rgba('#0b1822', 1),
+    size: 20,
+    shape: 'ring',
+  },
+};
+/** How close a click must land, in CSS pixels. */
+const CLICK_REACH = 14;
 
 function appearance(
   look,
-  night,
   vertexShaderSource,
   fragmentShaderSource,
   cullBack = false,
@@ -56,10 +108,11 @@ function appearance(
     fragmentShaderSource,
   });
   result.uniforms = {
-    u_color: night ? look.night : look.day,
-    u_far: look.far,
+    u_color: look.dark,
+    u_far: look.far ?? 0,
     u_pixelRatio: 1,
   };
+  result.look = look;
   return result;
 }
 
@@ -80,7 +133,7 @@ const primitive = (geometryInstances, look) =>
   });
 
 /** Lines of [lon, lat, lon, lat, ...] degrees, `width` CSS pixels wide. */
-function lines(polylines, width, look, night) {
+function lines(polylines, width, look) {
   const position = [];
   const otherEnd = [];
   const side = [];
@@ -116,13 +169,13 @@ function lines(polylines, width, look, night) {
     primitiveType: Cesium.PrimitiveType.TRIANGLES,
     boundingSphere: new Cesium.BoundingSphere(Cesium.Cartesian3.ZERO, RADIUS),
   });
-  const result = appearance(look, night, LINE_VS, LINE_FS);
+  const result = appearance(look, LINE_VS, LINE_FS);
   result.uniforms.u_width = width;
   return primitive(new Cesium.GeometryInstance({ geometry }), result);
 }
 
 /** @param {Array<[number, number, number]>} points Longitude, latitude, CSS pixels. */
-function dots(points, look, night) {
+function dots(points, look) {
   const positions = Cesium.Cartesian3.fromDegreesArray(
     points.flatMap(([lon, lat]) => [lon, lat]),
   );
@@ -139,12 +192,12 @@ function dots(points, look, night) {
   });
   return primitive(
     new Cesium.GeometryInstance({ geometry }),
-    appearance(look, night, POINT_VS, POINT_FS),
+    appearance(look, POINT_VS, POINT_FS),
   );
 }
 
 /** A shell around the Earth, shaded by how close each ray passes its edge. */
-function glow(night) {
+function glow() {
   const geometry = new Cesium.SphereGeometry({
     radius: RADIUS * GLOW_REACH,
     vertexFormat: Cesium.VertexFormat.POSITION_ONLY,
@@ -153,9 +206,8 @@ function glow(night) {
     new Cesium.GeometryInstance({ geometry }),
     appearance(
       LOOKS.glow,
-      night,
       GLOW_VS,
-      glowFragmentShader(RADIUS, GLOW_REACH),
+      glowFragmentShader(RADIUS, GLOW_REACH, RING),
       true,
     ),
   );
@@ -215,8 +267,35 @@ function placeCamera(camera, longitude, distance) {
   });
 }
 
-/** The hologram Earth, on God's Eye View's own Cesium viewer. */
-export function createGlobe({ container, creditContainer, night }) {
+/** NOAA's radar image as strength of rain, from its green-to-red colors. */
+function rainStrength(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixels.data.length; i += 4)
+    if (pixels.data[i + 3])
+      pixels.data[i + 3] = 90 + 165 * (pixels.data[i] / 255);
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+/**
+ * The hologram Earth and its live markers, on God's Eye View's own Cesium
+ * viewer.
+ * @param {number} share How much of the container's height the Earth fills.
+ * @param {(record: object|null) => void} onPick A clicked marker's record.
+ */
+export function createGlobe({
+  container,
+  creditContainer,
+  share,
+  theme,
+  background,
+  onPick,
+}) {
   const viewer = createApplicationViewer({ container, creditContainer });
   const { scene, camera } = viewer;
 
@@ -226,19 +305,176 @@ export function createGlobe({ container, creditContainer, night }) {
   scene.sun.show = false;
   scene.moon.show = false;
   scene.fog.enabled = false;
-  scene.backgroundColor = night ? Cesium.Color.BLACK : Cesium.Color.WHITE;
   scene.screenSpaceCameraController.enableInputs = false;
   viewer.useBrowserRecommendedResolution = false;
 
-  const coasts = data.coastlines.map((line) => line.map(degrees));
-  const layers = [
-    glow(night),
-    lines(gridLines(), 0.8, LOOKS.grid, night),
-    dots(landPoints(), LOOKS.land, night),
-    lines(coasts, 0.9, LOOKS.coast, night),
-    dots(cityPoints(), LOOKS.cities, night),
+  /** Primitives by name, each kept at its place in the drawing order. */
+  const order = [
+    'glow',
+    'grid',
+    'land',
+    'radar',
+    'coast',
+    'cities',
+    ...Object.keys(MARKERS),
   ];
-  for (const layer of layers) scene.primitives.add(layer);
+  const slots = new Map(
+    order.map((name) => [
+      name,
+      scene.primitives.add(new Cesium.PrimitiveCollection()),
+    ]),
+  );
+  const drawn = new Map();
+  const markers = new Map();
+  let menuOpen = false;
+
+  function paint(name) {
+    const layer = drawn.get(name);
+    if (!layer) return;
+    const { uniforms, look } = layer.appearance;
+    uniforms.u_color = look[theme];
+    if (name === 'glow') uniforms.u_body = BODY[theme];
+  }
+  function reveal() {
+    for (const [name, slot] of slots) {
+      if (name in MARKERS || name === 'radar') slot.show = !menuOpen;
+      if (name === 'cities') slot.show = menuOpen;
+    }
+  }
+  function draw(name, layer) {
+    slots.get(name).removeAll();
+    drawn.delete(name);
+    if (!layer) return;
+    slots.get(name).add(layer);
+    drawn.set(name, layer);
+    paint(name);
+  }
+
+  const coasts = data.coastlines.map((line) => line.map(degrees));
+  draw('glow', glow());
+  draw('grid', lines(gridLines(), 0.8, LOOKS.grid));
+  draw('land', dots(landPoints(), LOOKS.land));
+  draw('coast', lines(coasts, 0.9, LOOKS.coast));
+  draw('cities', dots(cityPoints(), LOOKS.cities));
+  reveal();
+
+  function setTheme(next, color) {
+    theme = next;
+    scene.backgroundColor = Cesium.Color.fromCssColorString(color);
+    for (const name of drawn.keys()) paint(name);
+  }
+  setTheme(theme, background);
+
+  const ageOf = (set) => (performance.now() - set.at) / 1000;
+
+  /**
+   * Replace one kind of marker. Each record has a `position` now, and may
+   * have a `velocity`, both Earth-fixed: metres and metres a second.
+   */
+  function setMarkers(name, records) {
+    markers.set(name, { records, at: performance.now() });
+    if (!records.length) return draw(name, null);
+    const look = MARKERS[name];
+    const geometry = new Cesium.Geometry({
+      attributes: {
+        position: attribute(
+          new Float64Array(records.flatMap((r) => r.position)),
+          3,
+        ),
+        velocity: attribute(
+          new Float32Array(records.flatMap((r) => r.velocity ?? [0, 0, 0])),
+          3,
+        ),
+      },
+      primitiveType: Cesium.PrimitiveType.POINTS,
+      boundingSphere: new Cesium.BoundingSphere(
+        Cesium.Cartesian3.ZERO,
+        RADIUS * 8,
+      ),
+    });
+    const style = appearance(look, markerVertexShader(RADIUS), MARKER_FS);
+    Object.assign(style.uniforms, {
+      u_size: look.size,
+      u_shape: SHAPES[look.shape],
+      u_age: 0,
+    });
+    draw(name, primitive(new Cesium.GeometryInstance({ geometry }), style));
+  }
+
+  /** Where a record is now, moved on by its speed as the shader does it. */
+  function positionNow({ position, velocity }, age, result) {
+    if (!velocity) return Cesium.Cartesian3.fromArray(position, 0, result);
+    const [x, y, z] = position.map((value, i) => value + velocity[i] * age);
+    const scale = Math.hypot(...position) / Math.hypot(x, y, z);
+    return Cesium.Cartesian3.fromElements(
+      x * scale,
+      y * scale,
+      z * scale,
+      result,
+    );
+  }
+
+  const viewProjection = new Cesium.Matrix4();
+  const point = new Cesium.Cartesian3();
+  const clip = new Cesium.Cartesian4();
+  /** The visible marker nearest a spot on the canvas, or null. */
+  function markerAt(x, y) {
+    const { clientWidth, clientHeight } = scene.canvas;
+    Cesium.Matrix4.multiply(
+      camera.frustum.projectionMatrix,
+      camera.viewMatrix,
+      viewProjection,
+    );
+    const eye = camera.positionWC;
+    // Points nearer than the horizon are always in view.
+    const horizon = Math.sqrt(
+      Cesium.Cartesian3.magnitudeSquared(eye) - RADIUS * RADIUS,
+    );
+    let best = null;
+    let reach = CLICK_REACH;
+    for (const [name, set] of markers) {
+      if (name === 'selected') continue;
+      const age = ageOf(set);
+      for (const record of set.records) {
+        positionNow(record, age, point);
+        Cesium.Cartesian4.fromElements(point.x, point.y, point.z, 1, clip);
+        Cesium.Matrix4.multiplyByVector(viewProjection, clip, clip);
+        const dx = ((clip.x / clip.w + 1) / 2) * clientWidth - x;
+        const dy = ((1 - clip.y / clip.w) / 2) * clientHeight - y;
+        // The rarer markers are easier to hit among thousands of flights.
+        const distance =
+          Math.hypot(dx, dy) - (name === 'flights' || name === 'fires' ? 0 : 5);
+        if (distance >= reach) continue;
+        const away = Cesium.Cartesian3.distance(eye, point);
+        const fromCenter = Math.hypot(
+          ((clip.x / clip.w) * clientWidth) / 2,
+          ((clip.y / clip.w) * clientHeight) / 2,
+        );
+        if (away > horizon && fromCenter < (share * clientHeight) / 2) continue;
+        best = { name, record, set };
+        reach = distance;
+      }
+    }
+    return best;
+  }
+
+  function select(found) {
+    setMarkers('selected', found ? [found.record] : []);
+    if (found) markers.get('selected').at = found.set.at;
+  }
+
+  const { canvas } = scene;
+  canvas.addEventListener('click', (event) => {
+    if (menuOpen) return;
+    const found = markerAt(event.offsetX, event.offsetY);
+    select(found);
+    onPick(found && { kind: found.name, ...found.record });
+  });
+  let hover = null;
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse') hover = [event.offsetX, event.offsetY];
+  });
+  canvas.addEventListener('pointerleave', () => (hover = null));
 
   const start = performance.now();
   scene.preUpdate.addEventListener(() => {
@@ -246,15 +482,50 @@ export function createGlobe({ container, creditContainer, night }) {
     const turns = (performance.now() - start) / 1000 / SECONDS_PER_TURN;
     const longitude = START_LONGITUDE + (turns % 1) * Cesium.Math.TWO_PI;
 
-    const { clientWidth, clientHeight } = scene.canvas;
+    const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    const share = globeDiameter(clientWidth, clientHeight) / clientHeight;
     const angle = Math.atan(share * Math.tan(camera.frustum.fovy / 2));
     placeCamera(camera, longitude, RADIUS / Math.sin(angle));
 
     const pixelRatio = scene.drawingBufferWidth / clientWidth;
-    for (const layer of layers)
-      layer.appearance.uniforms.u_pixelRatio = pixelRatio;
+    for (const [name, layer] of drawn) {
+      const { uniforms } = layer.appearance;
+      uniforms.u_pixelRatio = pixelRatio;
+      if (name in MARKERS) uniforms.u_age = ageOf(markers.get(name));
+    }
+    if (hover) {
+      canvas.style.cursor =
+        !menuOpen && markerAt(...hover) ? 'pointer' : 'default';
+      hover = null;
+    }
   });
-  return viewer;
+
+  return {
+    setTheme,
+    setMarkers,
+    clearSelection: () => select(null),
+    /** Menu open: city lights in place of the live layers. */
+    setMenuOpen(open) {
+      menuOpen = open;
+      reveal();
+    },
+    /** @param {{image: HTMLImageElement, bounds: object}|null} radar */
+    setRadar(radar) {
+      if (!radar) return draw('radar', null);
+      const { west, south, east, north } = radar.bounds;
+      const style = appearance(LOOKS.radar, RADAR_VS, RADAR_FS);
+      style.material = Cesium.Material.fromType('Image', {
+        image: rainStrength(radar.image),
+      });
+      const geometry = new Cesium.RectangleGeometry({
+        rectangle: Cesium.Rectangle.fromDegrees(west, south, east, north),
+        vertexFormat: Cesium.VertexFormat.POSITION_AND_ST,
+        granularity: Cesium.Math.toRadians(1),
+      });
+      draw(
+        'radar',
+        primitive(new Cesium.GeometryInstance({ geometry }), style),
+      );
+    },
+  };
 }

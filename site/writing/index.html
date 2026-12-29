@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Writing · Felipe Ashton</title>
+  <meta name="description" content="Writing by Felipe Ashton." />
+  <link rel="icon" href="data:," />
+  <script src="/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;1,300&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body class="page">
+  <main>
+    <h1>Writing</h1>
+    <ul class="shelf"></ul>
+  </main>
+  <dialog class="open-book" aria-labelledby="book-title">
+    <button type="button" class="icon-button close" aria-label="Close book"></button>
+    <div class="spread">
+      <div class="leaf left"><h2 id="book-title"></h2></div>
+      <a class="leaf right"><span class="book-text"></span><span class="read-link">Read the PDF</span></a>
+    </div>
+  </dialog>
+  <script type="module" src="/src/writing.js"></script>
+</body>
+</html>
