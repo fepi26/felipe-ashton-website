@@ -120,23 +120,31 @@ in float batchId;
 uniform float u_pixelRatio;
 uniform float u_size;
 uniform float u_age;
+// How gradually it goes behind the Earth, in Earth radii.
+uniform float u_fade;
 flat out vec2 v_heading;
 flat out float v_pixels;
+flat out float v_visible;
 void main() {
   vec3 start = position3DHigh + position3DLow;
   vec3 world = normalize(start + velocity * u_age) * length(start);
   vec3 positionEC = (czm_view * vec4(world, 1.0)).xyz;
   vec3 centerEC = czm_view[3].xyz;
-  bool behind = dot(positionEC - centerEC, positionEC) > 0.0 &&
-    length(cross(normalize(positionEC), centerEC)) < ${radius.toFixed(1)};
+  // How far from the Earth's center it is seen, in Earth radii.
+  float miss = length(cross(normalize(positionEC), centerEC)) / ${radius.toFixed(1)};
+  v_visible = 1.0;
+  if (dot(positionEC - centerEC, positionEC) > 0.0)
+    v_visible = u_fade > 0.0
+      ? smoothstep(1.0 - u_fade, 1.0 + 0.3 * u_fade, miss)
+      : step(1.0, miss);
   gl_Position = czm_projection * vec4(positionEC, 1.0);
   vec4 ahead = czm_viewProjection * vec4(world + velocity * 300.0, 1.0);
   vec2 heading = ahead.xy / ahead.w - gl_Position.xy / gl_Position.w;
   v_heading = length(heading) > 0.0 ? normalize(heading) : vec2(0.0, 1.0);
   v_pixels = u_size * u_pixelRatio + 2.0;
   gl_PointSize = v_pixels;
-  // Outside the view: not drawn.
-  if (behind) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  // Hidden: moved out of the view.
+  if (v_visible <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 export const MARKER_FS = `
@@ -146,6 +154,7 @@ uniform float u_light;
 uniform float u_pixelRatio;
 flat in vec2 v_heading;
 flat in float v_pixels;
+flat in float v_visible;
 float box(vec2 p, vec2 halfSize) {
   vec2 q = abs(p) - halfSize;
   return max(q.x, q.y);
@@ -173,7 +182,7 @@ void main() {
     if (cabin < wings) color = mix(color, vec3(u_light), 0.55);
     d = min(cabin, min(wings, mast)) * r;
   }
-  float alpha = u_color.a * clamp(0.5 - d, 0.0, 1.0);
+  float alpha = u_color.a * v_visible * clamp(0.5 - d, 0.0, 1.0);
   if (alpha < 0.01) discard;
   out_FragColor = vec4(color, alpha);
 }`;

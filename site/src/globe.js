@@ -93,6 +93,8 @@ const CLICK_REACH = 14;
 const TAP_REACH = 26;
 /** How far a press may wander, in CSS pixels, before it is a drag. */
 const DRAG_START = 6;
+/** How gradually satellites go behind the Earth, in Earth radii. */
+const SATELLITE_FADE = 0.12;
 const MAX_TILT = Cesium.Math.toRadians(80);
 
 /** Muted radar colors, by heaviness of rain: red, green, blue, opacity. */
@@ -493,6 +495,7 @@ export function createGlobe({
       u_shape: SHAPES[look.shape],
       u_age: 0,
       u_light: 1,
+      u_fade: records[0].tag === 'Satellite' ? SATELLITE_FADE : 0,
     });
     draw(name, primitive(new Cesium.GeometryInstance({ geometry }), style));
   }

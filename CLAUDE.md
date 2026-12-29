@@ -75,6 +75,7 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
   - Harvard logo: I have approval. Use the official file at
     `public/images/harvard-logo.png`. Its white background was removed at my
     request. Do not redraw, recolor, stretch or download a copy.
+- The lines under "currently" and "before" grow when the mouse is over them.
 - Right: the globe, large and cut off by the screen's edge, spinning by itself, right to
   left (deliberately the reverse of the real Earth). About 90 seconds a turn.
 - Over the globe, bottom right: the card, with category tag, source, time, headline,
@@ -91,7 +92,8 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
   request) and no ships for now
   (AISStream ends December 31, 2026).
 - Positions come from the source data; satellites are propagated from orbit data as
-  God's Eye View does, and keep moving. Markers behind the Earth are hidden.
+  God's Eye View does, and keep moving. Markers behind the Earth are
+  hidden; satellites fade out and in at its edge.
 - Clicking any marker shows it in the same card, reopening it if closed: name, type, key
   facts and source link. Clicking empty space returns to
   latest news.
@@ -105,6 +107,7 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
 
 ### Menu open (on every page)
 - Sidebar: 01 Start, 02 Projects, 03 Writing, and a close button. Escape also closes.
+  Names turn italic under the mouse.
 - Left half of the screen (three quarters on phones) turns to night with stars and a comet.
 - On Home, city lights show on the Earth, which keeps spinning.
 - News markers, cards, my name block and all globe clicks are off.

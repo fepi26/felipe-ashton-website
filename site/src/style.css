@@ -222,6 +222,16 @@ h1 {
 .intro li {
   position: relative;
   padding-left: 34px;
+  width: fit-content;
+  transform-origin: left center;
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .intro li:hover {
+    color: var(--bright);
+    transform: scale(1.07);
+  }
 }
 
 .intro li::before {
@@ -482,6 +492,11 @@ footer p {
 #menu a:hover,
 #menu a[aria-current] {
   color: #7cc8f5;
+}
+
+#menu a:hover,
+#menu a:focus-visible {
+  font-style: italic;
 }
 
 .comet {
@@ -823,6 +838,7 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   #menu,
   .menu-open #menu,
+  .intro li,
   .book {
     transition: none;
   }
