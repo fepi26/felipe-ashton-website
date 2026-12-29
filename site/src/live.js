@@ -13,6 +13,7 @@ const CATEGORIES = {
   casualties: 'Casualties',
   ground: 'Fighting',
   humanitarian: 'Humanitarian',
+  political: 'Political',
 };
 
 const xyz = ({ x, y, z }) => [x, y, z];

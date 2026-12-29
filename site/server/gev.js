@@ -90,11 +90,8 @@ export function jsonFunction(seconds, load) {
     };
     if (request.method !== 'GET') return send(405, { error: 'GET only' }, 0);
     try {
-      send(
-        200,
-        await load(),
-        typeof seconds === 'function' ? seconds() : seconds,
-      );
+      const body = await load();
+      send(200, body, typeof seconds === 'function' ? seconds(body) : seconds);
     } catch (error) {
       console.error(`[${request.url}]`, error?.message || error);
       send(200, { unavailable: true }, 60);

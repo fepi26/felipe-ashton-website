@@ -63,7 +63,8 @@ startLiveLayers(globe, {
     source.rel = 'noopener';
     source.textContent = flights.source;
     flightCount.replaceChildren(
-      `${flights.count.toLocaleString('en-US')} flights in the air, live from `,
+      // adsb.lol is asked about the busiest regions only, not the whole world.
+      `${flights.count.toLocaleString('en-US')} flights ${flights.source === 'OpenSky' ? 'in the air' : 'on the globe'}, live from `,
       source,
     );
   },

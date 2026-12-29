@@ -267,7 +267,25 @@ function placeCamera(camera, longitude, distance) {
   });
 }
 
-/** NOAA's radar image as strength of rain, from its green-to-red colors. */
+/**
+ * How heavy the rain of one of NOAA's radar colors is, 0 to 1. Its scale runs
+ * grey, cyan, blue, green, yellow, red, purple and white.
+ */
+function rainOf(red, green, blue) {
+  const high = Math.max(red, green, blue);
+  const spread = high - Math.min(red, green, blue);
+  if (spread < high * 0.3) return high > 200 ? 1 : 0.08;
+  let hue;
+  if (high === red) hue = ((green - blue) / spread) * 60;
+  else if (high === green) hue = 120 + ((blue - red) / spread) * 60;
+  else hue = 240 + ((red - green) / spread) * 60;
+  if (hue < 0) hue += 360;
+  if (hue > 245) return 1;
+  if (hue > 160) return 0.2 + ((hue - 160) / 85) * 0.2;
+  return 0.45 + ((160 - hue) / 160) * 0.5;
+}
+
+/** NOAA's radar image with the strength of the rain as its opacity. */
 function rainStrength(image) {
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
@@ -277,7 +295,7 @@ function rainStrength(image) {
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
   for (let i = 0; i < pixels.data.length; i += 4)
     if (pixels.data[i + 3])
-      pixels.data[i + 3] = 90 + 165 * (pixels.data[i] / 255);
+      pixels.data[i + 3] = 50 + 205 * rainOf(...pixels.data.subarray(i, i + 3));
   context.putImageData(pixels, 0, 0);
   return canvas;
 }

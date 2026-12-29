@@ -13,7 +13,11 @@ import {
 
 // One worldwide snapshot costs 4 OpenSky credits: 4,000 a day with an account
 // (OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET), 400 without.
-const cacheSeconds = () => (openSkyClientCredentials() ? 90 : 900);
+const cacheSeconds = ({ source }) =>
+  source === 'adsb.lol' ? 120 : openSkyClientCredentials() ? 90 : 900;
+/** How long OpenSky may take, and how long to leave it alone after a failure. */
+const OPENSKY_WAIT_MS = 9_000;
+const OPENSKY_REST_MS = 15 * 60_000;
 const MAX_AGE_SECONDS = 20 * 60;
 
 /**
@@ -72,10 +76,19 @@ async function fromAdsbLol() {
   };
 }
 
+let restUntil = 0;
 async function fromOpenSky() {
-  const { data } = await providerJson(askOpenSky, '/api/flights');
+  if (Date.now() < restUntil) throw new Error('OpenSky failed a moment ago');
+  restUntil = Date.now() + OPENSKY_REST_MS;
+  const { data } = await Promise.race([
+    providerJson(askOpenSky, '/api/flights'),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('OpenSky is slow')), OPENSKY_WAIT_MS),
+    ),
+  ]);
   if (!data?.states?.length || Date.now() / 1000 - data.time > MAX_AGE_SECONDS)
     throw new Error('OpenSky has no current snapshot');
+  restUntil = 0;
   return { source: 'OpenSky', time: data.time, states: data.states };
 }
 
