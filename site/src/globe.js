@@ -10,14 +10,14 @@ import {
   markerVertexShader,
   POINT_FS,
   POINT_VS,
-  RADAR_FS,
-  RADAR_VS,
+  PICTURE_FS,
+  PICTURE_VS,
   SHAPES,
 } from './shaders.js';
 
 const SECONDS_PER_TURN = 90;
-const CAMERA_LATITUDE = Cesium.Math.toRadians(18);
-const START_LONGITUDE = Cesium.Math.toRadians(-60);
+const START_LATITUDE = Cesium.Math.toRadians(18);
+const START_LONGITUDE = Cesium.Math.toRadians(-80);
 const RADIUS = Cesium.Ellipsoid.WGS84.maximumRadius;
 /** How far out the rim's glow reaches, in Earth radii. */
 const GLOW_REACH = 1.2;
@@ -30,64 +30,88 @@ const RING = 1 + 420_000 / RADIUS;
 
 /** Each part's color in the dark and light themes, and its far-side strength. */
 const LOOKS = {
+  // How the Earth's body and rim look; `BODY` is the sea.
+  glow: { dark: rgba('#a39b8c', 0.3), light: rgba('#8b8373', 0.3) },
+  land: { dark: rgba('#24211c', 1), light: rgba('#d3cbba', 1) },
   grid: {
-    dark: rgba('#8fd0f5', 0.17),
-    light: rgba('#5f8ba6', 0.24),
+    dark: rgba('#a39b8c', 0.07),
+    light: rgba('#6d6659', 0.12),
     far: 0.35,
   },
+  dots: { dark: rgba('#a39b8c', 0.2), light: rgba('#6d6659', 0.25) },
+  // The radar image brings its own colors.
+  radar: { dark: rgba('#ffffff', 0.88), light: rgba('#ffffff', 0.75) },
   coast: {
-    dark: rgba('#b4e2fb', 0.8),
-    light: rgba('#0b1822', 0.85),
+    dark: rgba('#6b665b', 0.85),
+    light: rgba('#7d7566', 0.9),
     far: 0.16,
   },
-  land: { dark: rgba('#6db7e0', 0.4), light: rgba('#24465a', 0.5), far: 0 },
-  cities: { dark: rgba('#f2faff', 0.95), light: rgba('#1f77a8', 0.9), far: 0 },
-  glow: { dark: rgba('#58b4ea', 0.75), light: rgba('#7cc4ee', 0.62), far: 1 },
-  radar: { dark: rgba('#a9dcfa', 0.6), light: rgba('#3f8fc0', 0.6), far: 0 },
+  cities: { dark: rgba('#fbecd2', 0.95), light: rgba('#8a5a1c', 0.9) },
 };
-/** What the Earth's body lays over the page behind it. */
-const BODY = { dark: rgba('#05080b', 0.55), light: rgba('#ffffff', 0.35) };
+const BODY = { dark: rgba('#191713', 0.96), light: rgba('#e9e3d7', 0.9) };
 
+/** Sizes are CSS pixels across, `touch` where fingers do the clicking. */
 const MARKERS = {
   fires: {
     dark: rgba('#d8d2c6', 0.6),
     light: rgba('#5d564a', 0.6),
     size: 2.6,
+    touch: 4,
     shape: 'dot',
   },
   cameras: {
-    dark: rgba('#f1ece2', 0.85),
+    dark: rgba('#f1ece2', 0.8),
     light: rgba('#3a352d', 0.8),
     size: 4,
+    touch: 4.5,
     shape: 'square',
   },
   flights: {
-    dark: rgba('#7cc8f5', 0.95),
-    light: rgba('#1c78ad', 0.95),
-    size: 5.5,
+    dark: rgba('#c97a68', 0.85),
+    light: rgba('#a8503c', 0.85),
+    size: 5,
+    touch: 4.5,
     shape: 'arrow',
   },
   satellites: {
-    dark: rgba('#4d8fbd', 0.9),
-    light: rgba('#6fa3c4', 0.95),
-    size: 4.5,
-    shape: 'dot',
+    dark: rgba('#5f9dc8', 0.95),
+    light: rgba('#3f7ba3', 0.95),
+    size: 16,
+    touch: 17,
+    shape: 'satellite',
   },
   news: {
     dark: rgba('#f2c94c', 1),
     light: rgba('#c98a00', 1),
     size: 7.5,
+    touch: 10,
     shape: 'dot',
   },
   selected: {
     dark: rgba('#ffffff', 1),
     light: rgba('#0b1822', 1),
-    size: 20,
+    size: 26,
+    touch: 28,
     shape: 'ring',
   },
 };
-/** How close a click must land, in CSS pixels. */
+/** How close a click or a tap must land, in CSS pixels. */
 const CLICK_REACH = 14;
+const TAP_REACH = 26;
+/** How far a press may wander, in CSS pixels, before it is a drag. */
+const DRAG_START = 6;
+const MAX_TILT = Cesium.Math.toRadians(80);
+
+/** Muted radar colors, by heaviness of rain: red, green, blue, opacity. */
+const RAIN_COLORS = [
+  [0, [88, 122, 150, 90]],
+  [0.3, [70, 132, 184, 175]],
+  [0.5, [80, 156, 98, 205]],
+  [0.65, [92, 150, 80, 210]],
+  [0.77, [206, 164, 72, 230]],
+  [0.95, [190, 70, 54, 245]],
+  [1, [160, 70, 120, 250]],
+];
 
 function appearance(
   look,
@@ -227,6 +251,27 @@ function gridLines() {
 
 const degrees = (packed) => packed / 100;
 
+/** The shores, without the map's own edges at 180 degrees and the pole. */
+function coastlines() {
+  const result = [];
+  for (const ring of data.shores) {
+    let line = [];
+    for (let i = 0; i < ring.length; i += 2) {
+      const onEdge =
+        i > 0 &&
+        ((Math.abs(ring[i]) === 18000 && ring[i] === ring[i - 2]) ||
+          (ring[i + 1] < -8990 && ring[i - 1] < -8990));
+      if (onEdge) {
+        if (line.length > 2) result.push(line);
+        line = [];
+      }
+      line.push(degrees(ring[i]), degrees(ring[i + 1]));
+    }
+    if (line.length > 2) result.push(line);
+  }
+  return result;
+}
+
 function landPoints() {
   const points = [];
   for (let i = 0; i < data.landDots.length; i += 2)
@@ -248,12 +293,12 @@ function cityPoints() {
   return points;
 }
 
-/** Look at the Earth's center from above a longitude, north up. */
-function placeCamera(camera, longitude, distance) {
+/** Look at the Earth's center from above a place, north up. */
+function placeCamera(camera, longitude, latitude, distance) {
   const x = Math.cos(longitude);
   const y = Math.sin(longitude);
-  const cos = Math.cos(CAMERA_LATITUDE);
-  const sin = Math.sin(CAMERA_LATITUDE);
+  const cos = Math.cos(latitude);
+  const sin = Math.sin(latitude);
   camera.setView({
     destination: new Cesium.Cartesian3(
       distance * cos * x,
@@ -285,8 +330,20 @@ function rainOf(red, green, blue) {
   return 0.45 + ((160 - hue) / 160) * 0.5;
 }
 
-/** NOAA's radar image with the strength of the rain as its opacity. */
-function rainStrength(image) {
+/** The muted color of a heaviness of rain, 0 to 1. */
+function rainColor(rain) {
+  const next = Math.max(
+    1,
+    RAIN_COLORS.findIndex(([at]) => at >= rain),
+  );
+  const [from, low] = RAIN_COLORS[next - 1];
+  const [to, high] = RAIN_COLORS[next];
+  const share = (rain - from) / (to - from);
+  return low.map((value, i) => value + (high[i] - value) * share);
+}
+
+/** NOAA's radar image, recolored to sit quietly on this globe. */
+function rainPicture(image) {
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
@@ -295,9 +352,42 @@ function rainStrength(image) {
   const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
   for (let i = 0; i < pixels.data.length; i += 4)
     if (pixels.data[i + 3])
-      pixels.data[i + 3] = 50 + 205 * rainOf(...pixels.data.subarray(i, i + 3));
+      pixels.data.set(rainColor(rainOf(...pixels.data.subarray(i, i + 3))), i);
   context.putImageData(pixels, 0, 0);
   return canvas;
+}
+
+/** The land, white on nothing, as a map of the whole Earth. */
+function landPicture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = innerWidth < 768 ? 2048 : 4096;
+  canvas.height = canvas.width / 2;
+  const context = canvas.getContext('2d');
+  context.scale(canvas.width / 360, -canvas.height / 180);
+  context.translate(180, -90);
+  context.beginPath();
+  for (const ring of data.shores) {
+    context.moveTo(degrees(ring[0]), degrees(ring[1]));
+    for (let i = 2; i < ring.length; i += 2)
+      context.lineTo(degrees(ring[i]), degrees(ring[i + 1]));
+  }
+  context.fillStyle = '#fff';
+  context.fill('evenodd');
+  return canvas;
+}
+
+const WHOLE_EARTH = { west: -180, south: -90, east: 180, north: 90 };
+
+/** A picture laid on the near side of the Earth. */
+function picture(image, { west, south, east, north }, look) {
+  const style = appearance(look, PICTURE_VS, PICTURE_FS);
+  style.material = Cesium.Material.fromType('Image', { image });
+  const geometry = new Cesium.RectangleGeometry({
+    rectangle: Cesium.Rectangle.fromDegrees(west, south, east, north),
+    vertexFormat: Cesium.VertexFormat.POSITION_AND_ST,
+    granularity: Cesium.Math.toRadians(1),
+  });
+  return primitive(new Cesium.GeometryInstance({ geometry }), style);
 }
 
 /**
@@ -327,15 +417,7 @@ export function createGlobe({
   viewer.useBrowserRecommendedResolution = false;
 
   /** Primitives by name, each kept at its place in the drawing order. */
-  const order = [
-    'glow',
-    'grid',
-    'land',
-    'radar',
-    'coast',
-    'cities',
-    ...Object.keys(MARKERS),
-  ];
+  const order = [...Object.keys(LOOKS), ...Object.keys(MARKERS)];
   const slots = new Map(
     order.map((name) => [
       name,
@@ -345,6 +427,7 @@ export function createGlobe({
   const drawn = new Map();
   const markers = new Map();
   let menuOpen = false;
+  const touch = matchMedia('(pointer: coarse)');
 
   function paint(name) {
     const layer = drawn.get(name);
@@ -352,6 +435,7 @@ export function createGlobe({
     const { uniforms, look } = layer.appearance;
     uniforms.u_color = look[theme];
     if (name === 'glow') uniforms.u_body = BODY[theme];
+    if ('u_light' in uniforms) uniforms.u_light = theme === 'dark' ? 1 : 0;
   }
   function reveal() {
     for (const [name, slot] of slots) {
@@ -368,11 +452,11 @@ export function createGlobe({
     paint(name);
   }
 
-  const coasts = data.coastlines.map((line) => line.map(degrees));
   draw('glow', glow());
   draw('grid', lines(gridLines(), 0.8, LOOKS.grid));
-  draw('land', dots(landPoints(), LOOKS.land));
-  draw('coast', lines(coasts, 0.9, LOOKS.coast));
+  draw('land', picture(landPicture(), WHOLE_EARTH, LOOKS.land));
+  draw('dots', dots(landPoints(), LOOKS.dots));
+  draw('coast', lines(coastlines(), 0.9, LOOKS.coast));
   draw('cities', dots(cityPoints(), LOOKS.cities));
   reveal();
 
@@ -412,9 +496,10 @@ export function createGlobe({
     });
     const style = appearance(look, markerVertexShader(RADIUS), MARKER_FS);
     Object.assign(style.uniforms, {
-      u_size: look.size,
+      u_size: touch.matches ? look.touch : look.size,
       u_shape: SHAPES[look.shape],
       u_age: 0,
+      u_light: 1,
     });
     draw(name, primitive(new Cesium.GeometryInstance({ geometry }), style));
   }
@@ -436,7 +521,7 @@ export function createGlobe({
   const point = new Cesium.Cartesian3();
   const clip = new Cesium.Cartesian4();
   /** The visible marker nearest a spot on the canvas, or null. */
-  function markerAt(x, y) {
+  function markerAt(x, y, maximum = CLICK_REACH) {
     const { clientWidth, clientHeight } = scene.canvas;
     Cesium.Matrix4.multiply(
       camera.frustum.projectionMatrix,
@@ -449,7 +534,7 @@ export function createGlobe({
       Cesium.Cartesian3.magnitudeSquared(eye) - RADIUS * RADIUS,
     );
     let best = null;
-    let reach = CLICK_REACH;
+    let reach = maximum;
     for (const [name, set] of markers) {
       if (name === 'selected') continue;
       const age = ageOf(set);
@@ -482,28 +567,79 @@ export function createGlobe({
   }
 
   const { canvas } = scene;
-  canvas.addEventListener('click', (event) => {
-    if (menuOpen) return;
-    const found = markerAt(event.offsetX, event.offsetY);
+  // --- Turning it by hand, on top of its own turning ---
+  // Caught before Cesium's own handlers, which would keep fingers from
+  // scrolling the page.
+  const listen = (type, handler) =>
+    container.addEventListener(
+      type,
+      (event) => {
+        if (event.target !== canvas) return;
+        event.stopPropagation();
+        handler(event);
+      },
+      { capture: true },
+    );
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'wheel'])
+    container.addEventListener(type, (event) => event.stopPropagation(), {
+      capture: true,
+      passive: true,
+    });
+  let turned = 0;
+  let latitude = START_LATITUDE;
+  /** The press under way: where it is now, and whether it became a drag. */
+  let press = null;
+  listen('pointerdown', (event) => {
+    if (menuOpen || !event.isPrimary || event.button) return;
+    press = { x: event.clientX, y: event.clientY, dragging: false };
+  });
+  listen('pointermove', (event) => {
+    if (event.pointerType === 'mouse') hover = [event.offsetX, event.offsetY];
+    if (!press || !event.isPrimary) return;
+    const dx = event.clientX - press.x;
+    const dy = event.clientY - press.y;
+    if (!press.dragging) {
+      if (Math.hypot(dx, dy) < DRAG_START) return;
+      press.dragging = true;
+      canvas.setPointerCapture(event.pointerId);
+      canvas.style.cursor = 'grabbing';
+    }
+    press.x = event.clientX;
+    press.y = event.clientY;
+    // The ground in the middle of the globe keeps up with the finger.
+    const radius = (share * canvas.clientHeight) / 2;
+    turned -= dx / radius / Math.max(Math.cos(latitude), 0.4);
+    latitude = Cesium.Math.clamp(latitude + dy / radius, -MAX_TILT, MAX_TILT);
+  });
+  const release = () => {
+    // The click that ends a drag comes right after, and is not a click.
+    if (press?.dragging) setTimeout(() => (press = null));
+    else press = null;
+    canvas.style.cursor = 'grab';
+  };
+  listen('pointerup', release);
+  listen('pointercancel', release);
+  listen('click', (event) => {
+    if (menuOpen || press?.dragging) return;
+    const reach = event.pointerType === 'touch' ? TAP_REACH : CLICK_REACH;
+    const found = markerAt(event.offsetX, event.offsetY, reach);
     select(found);
     onPick(found && { kind: found.name, ...found.record });
   });
   let hover = null;
-  canvas.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'mouse') hover = [event.offsetX, event.offsetY];
-  });
-  canvas.addEventListener('pointerleave', () => (hover = null));
+  listen('pointerleave', () => (hover = null));
 
   const start = performance.now();
   scene.preUpdate.addEventListener(() => {
     // Moving the camera east carries the surface right to left.
     const turns = (performance.now() - start) / 1000 / SECONDS_PER_TURN;
-    const longitude = START_LONGITUDE + (turns % 1) * Cesium.Math.TWO_PI;
+    const longitude =
+      START_LONGITUDE + (turns % 1) * Cesium.Math.TWO_PI + turned;
 
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
     const angle = Math.atan(share * Math.tan(camera.frustum.fovy / 2));
-    placeCamera(camera, longitude, RADIUS / Math.sin(angle));
+    placeCamera(camera, longitude, latitude, RADIUS / Math.sin(angle));
 
     const pixelRatio = scene.drawingBufferWidth / clientWidth;
     for (const [name, layer] of drawn) {
@@ -511,9 +647,12 @@ export function createGlobe({
       uniforms.u_pixelRatio = pixelRatio;
       if (name in MARKERS) uniforms.u_age = ageOf(markers.get(name));
     }
-    if (hover) {
-      canvas.style.cursor =
-        !menuOpen && markerAt(...hover) ? 'pointer' : 'default';
+    if (hover && !press?.dragging) {
+      canvas.style.cursor = menuOpen
+        ? 'default'
+        : markerAt(...hover)
+          ? 'pointer'
+          : 'grab';
       hover = null;
     }
   });
@@ -530,19 +669,9 @@ export function createGlobe({
     /** @param {{image: HTMLImageElement, bounds: object}|null} radar */
     setRadar(radar) {
       if (!radar) return draw('radar', null);
-      const { west, south, east, north } = radar.bounds;
-      const style = appearance(LOOKS.radar, RADAR_VS, RADAR_FS);
-      style.material = Cesium.Material.fromType('Image', {
-        image: rainStrength(radar.image),
-      });
-      const geometry = new Cesium.RectangleGeometry({
-        rectangle: Cesium.Rectangle.fromDegrees(west, south, east, north),
-        vertexFormat: Cesium.VertexFormat.POSITION_AND_ST,
-        granularity: Cesium.Math.toRadians(1),
-      });
       draw(
         'radar',
-        primitive(new Cesium.GeometryInstance({ geometry }), style),
+        picture(rainPicture(radar.image), radar.bounds, LOOKS.radar),
       );
     },
   };

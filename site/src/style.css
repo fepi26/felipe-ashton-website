@@ -200,10 +200,7 @@ h1 {
 }
 
 .harvard {
-  /* On its own white, uncropped and unstretched. */
-  border-radius: 4px;
   object-fit: contain;
-  background: #fff;
   vertical-align: -4px;
 }
 
@@ -301,6 +298,14 @@ kbd {
   width: calc(var(--earth) * var(--room));
   height: calc(var(--earth) * var(--room));
   transform: translate(-50%, -50%);
+  cursor: grab;
+}
+
+#globe .cesium-widget,
+#globe canvas {
+  /* A finger moving sideways turns the globe; up and down scrolls the page.
+     Cesium sets its own on both. */
+  touch-action: pan-y !important;
 }
 
 footer {
@@ -752,6 +757,30 @@ footer p {
   border-radius: inherit;
 }
 
+/* --- Fingers ---------------------------------------------------------------- */
+
+@media (pointer: coarse) {
+  .icon-button {
+    width: 46px;
+    height: 46px;
+  }
+
+  .controls svg,
+  .contact svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .contact {
+    gap: 4px;
+    margin: 12px 0 0 -11px;
+  }
+
+  .contact a {
+    padding: 11px;
+  }
+}
+
 /* --- Phones ------------------------------------------------------------------ */
 
 @media (max-width: 767px) {
@@ -778,8 +807,6 @@ footer p {
     top: 0;
     left: 50%;
     transform: translateX(-50%);
-    /* Lets a finger on the globe scroll the page. */
-    touch-action: pan-y;
   }
 
   #card {

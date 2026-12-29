@@ -1,5 +1,5 @@
 /**
- * Builds site/src/globeData.json: the coastlines, land dots and cities the
+ * Builds site/src/globeData.json: the shores, land dots and cities the
  * hologram globe draws. All of it is Natural Earth (public domain), at the
  * same pinned commit God's Eye View's own packs use; the cities are read from
  * its bundled populated_places.json.
@@ -51,25 +51,26 @@ function simplify(points) {
   return points.filter((_, i) => keep[i]);
 }
 
-function coastlines({ features }) {
-  const lines = [];
+/** Every shore as a closed ring, lakes inside land included. */
+function shores({ features }) {
+  const rings = [];
   for (const { geometry } of features) {
-    const parts =
-      geometry.type === 'LineString'
+    const polygons =
+      geometry.type === 'Polygon'
         ? [geometry.coordinates]
         : geometry.coordinates;
-    for (const line of parts) {
-      const lon = line.map((p) => p[0]);
-      const lat = line.map((p) => p[1]);
+    for (const ring of polygons.flat()) {
+      const lon = ring.map((p) => p[0]);
+      const lat = ring.map((p) => p[1]);
       const extent = Math.max(
         Math.max(...lon) - Math.min(...lon),
         Math.max(...lat) - Math.min(...lat),
       );
       if (extent < MIN_EXTENT_DEG) continue;
-      lines.push(simplify(line).flatMap((p) => p.map(pack)));
+      rings.push(simplify(ring).flatMap((p) => p.map(pack)));
     }
   }
-  return lines;
+  return rings;
 }
 
 /** Evenly spaced points on land, row by row, alternate rows offset. */
@@ -114,8 +115,7 @@ function landDots({ features }) {
   return dots;
 }
 
-const [coast, land, { places }] = await Promise.all([
-  load('ne_50m_coastline.geojson'),
+const [land, { places }] = await Promise.all([
   load('ne_50m_land.geojson'),
   readFile(
     new URL(
@@ -127,7 +127,7 @@ const [coast, land, { places }] = await Promise.all([
 ]);
 const data = {
   source: `Natural Earth (public domain), ${COMMIT}`,
-  coastlines: coastlines(coast),
+  shores: shores(land),
   landDots: landDots(land),
   // Longitude, latitude, population class (0 to 14).
   cities: places.flatMap(([, lat, lon, , rank]) => [
@@ -141,6 +141,6 @@ await writeFile(
   `${JSON.stringify(data)}\n`,
 );
 console.log(
-  `${data.coastlines.length} coastlines (${data.coastlines.flat().length / 2} points), ` +
+  `${data.shores.length} shores (${data.shores.flat().length / 2} points), ` +
     `${data.landDots.length / 2} land dots, ${data.cities.length / 3} cities`,
 );

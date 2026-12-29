@@ -51,14 +51,15 @@ aircraft, satellite, camera and label markers look. Not its dark page style or l
 ![Marker reference](docs/design/05-gods-eye-markers.png)
 
 ## 6. Look and feel
-Warm near-black woven cloth, off-white text and holographic blue. No orange.
+Warm near-black woven cloth and off-white text. Links, tags and the menu are holographic blue.
 - **Themes:** dark by default. The sun button switches to a light version on warm paper.
-- **Earth:** translucent hologram glowing pale blue: fine coastlines, dot-pattern land,
-  faint far-side coastlines, thin grid, soft blue rim and one thin ring around it. Real
+- **Earth:** a quiet charcoal hologram in the colors of my screenshot: dark sea, slightly
+  lighter land with faint dots, fine grey coastlines, faint far-side coastlines, thin grid,
+  soft grey rim and one thin ring around it. Real
   geography from public-domain Natural Earth. Not a satellite photo, not a sketch.
 - **City lights** are points that show only while the menu is open.
-- **Color:** dim x-ray blue satellites; yellow news; holographic blue flights; fires,
-  cameras and weather neutral or ice blue. Markers must be readable in both themes.
+- **Color:** terracotta flights; yellow news; neutral fires and cameras; dim blue
+  satellites, drawn with a cabin and two solar wings. Markers must be readable in both themes.
 - **Type:** Manrope; JetBrains Mono for small labels. Load them properly.
 - Data credits sit behind a small "i" button.
 
@@ -72,7 +73,8 @@ Warm near-black woven cloth, off-white text and holographic blue. No orange.
   - LinkedIn: https://www.linkedin.com/in/felipe-ashton-2b3759336/
   - X profile and edtech link: not given yet. Ask me; do not guess them.
   - Harvard logo: I have approval. Use the official file at
-    `public/images/harvard-logo.png`. Do not redraw, recolor, stretch or download a copy.
+    `public/images/harvard-logo.png`. Its white background was removed at my
+    request. Do not redraw, recolor, stretch or download a copy.
 - Right: the globe, large and cut off by the screen's edge, spinning by itself, right to
   left (deliberately the reverse of the real Earth). About 90 seconds a turn.
 - Over the globe, bottom right: the card, with category tag, source, time, headline,
@@ -89,10 +91,13 @@ Warm near-black woven cloth, off-white text and holographic blue. No orange.
   (AISStream ends December 31, 2026).
 - Positions come from the source data; satellites are propagated from orbit data as
   God's Eye View does, and keep moving. Markers behind the Earth are hidden.
-- Clicking any marker shows it in the same card, reopening it if closed: name, type, key facts, source
-  link, and the camera picture for cameras. Clicking empty space returns to
+- Clicking any marker shows it in the same card, reopening it if closed: name, type, key
+  facts, source link, and the camera picture for cameras. Clicking empty space returns to
   latest news.
-- Weather is US rain radar; draw it in ice-blue tones.
+- Weather is US rain radar in muted blue, green, amber and red. It must not overwhelm the
+  globe.
+- The globe can be turned by hand, with a mouse or a finger, while it keeps spinning. On
+  phones, up and down still scrolls the page. Markers are larger and easier to tap there.
 - A source that fails shows nothing. Never show stale or invented data as live.
 - The existing news feed (GDELT) covers **conflict events only**. Label it honestly. If I
   want wider international relations news, propose a source and ask before adding it.

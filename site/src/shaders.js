@@ -100,8 +100,8 @@ void main() {
   float edge = fwidth(miss);
   float outsideEarth = smoothstep(1.0 - edge, 1.0 + edge, miss);
   float inside = 0.07 + 0.6 * pow(min(miss, 1.0), 9.0);
-  float outside = 0.5 * pow(clamp((${reach.toFixed(3)} - miss) / ${(reach - 1).toFixed(3)}, 0.0, 1.0), 3.0);
-  float line = 0.55 * (1.0 - smoothstep(0.4, 1.4, abs(miss - ${ring.toFixed(3)}) / edge));
+  float outside = 0.25 * pow(clamp((${reach.toFixed(3)} - miss) / ${(reach - 1).toFixed(3)}, 0.0, 1.0), 3.0);
+  float line = 1.4 * (1.0 - smoothstep(0.4, 1.4, abs(miss - ${ring.toFixed(3)}) / edge));
   float glow = u_color.a * max(mix(inside, outside, outsideEarth), line);
   float body = u_body.a * (1.0 - outsideEarth) * (1.0 - glow);
   float alpha = glow + body;
@@ -109,7 +109,7 @@ void main() {
   out_FragColor = vec4((u_color.rgb * glow + u_body.rgb * body) / alpha, alpha);
 }`;
 
-export const SHAPES = { dot: 0, arrow: 1, ring: 2, square: 3 };
+export const SHAPES = { dot: 0, arrow: 1, ring: 2, square: 3, satellite: 4 };
 
 /** Live markers: moved on by their speed, and hidden behind the Earth. */
 export const markerVertexShader = (radius) => `
@@ -142,10 +142,16 @@ void main() {
 export const MARKER_FS = `
 uniform vec4 u_color;
 uniform float u_shape;
+uniform float u_light;
 uniform float u_pixelRatio;
 flat in vec2 v_heading;
 flat in float v_pixels;
+float box(vec2 p, vec2 halfSize) {
+  vec2 q = abs(p) - halfSize;
+  return max(q.x, q.y);
+}
 void main() {
+  vec3 color = u_color.rgb;
   vec2 p = (gl_PointCoord - 0.5) * vec2(v_pixels, -v_pixels);
   float r = v_pixels * 0.5 - 1.0;
   float d;
@@ -158,16 +164,24 @@ void main() {
     d = max(across - (r - along) * 0.3, -along - r * 0.75);
   } else if (u_shape < 2.5) {
     d = abs(length(p) - r + u_pixelRatio) - 0.7 * u_pixelRatio;
-  } else {
+  } else if (u_shape < 3.5) {
     d = max(abs(p.x), abs(p.y)) - r;
+  } else {
+    // A cabin along the heading, with a solar wing on each side.
+    vec2 q = vec2(dot(p, v_heading), abs(dot(p, vec2(-v_heading.y, v_heading.x)))) / r;
+    float cabin = box(q, vec2(0.42, 0.17));
+    float wings = box(q - vec2(0.0, 0.65), vec2(0.25, 0.31));
+    float mast = box(q, vec2(0.05, 0.4));
+    if (cabin < wings) color = mix(color, vec3(u_light), 0.55);
+    d = min(cabin, min(wings, mast)) * r;
   }
   float alpha = u_color.a * clamp(0.5 - d, 0.0, 1.0);
   if (alpha < 0.01) discard;
-  out_FragColor = vec4(u_color.rgb, alpha);
+  out_FragColor = vec4(color, alpha);
 }`;
 
-/** The rain radar image, on the near side only. */
-export const RADAR_VS = `
+/** A picture laid on the surface: the land, or the rain radar. */
+export const PICTURE_VS = `
 in vec3 position3DHigh;
 in vec3 position3DLow;
 in vec2 st;
@@ -182,15 +196,15 @@ void main() {
   gl_Position = czm_modelViewProjectionRelativeToEye * p;
 }`;
 
-export const RADAR_FS = `${FRAGMENT_UNIFORMS}
+export const PICTURE_FS = `${FRAGMENT_UNIFORMS}
 in vec2 v_st;
 void main() {
   czm_materialInput materialInput;
   materialInput.s = v_st.s;
   materialInput.st = v_st;
   materialInput.str = vec3(v_st, 0.0);
-  float rain = czm_getMaterial(materialInput).alpha;
-  float alpha = u_color.a * rain * strength();
+  czm_material picture = czm_getMaterial(materialInput);
+  float alpha = u_color.a * picture.alpha * strength();
   if (alpha < 0.01) discard;
-  out_FragColor = vec4(u_color.rgb, alpha);
+  out_FragColor = vec4(u_color.rgb * picture.diffuse, alpha);
 }`;

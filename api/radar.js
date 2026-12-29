@@ -15,7 +15,7 @@ export default jsonFunction(300, async () => {
   );
   if (data.unavailable) throw new Error('No radar frame');
   const image = await ask(
-    `/api/weather/image?product=radar&time=${encodeURIComponent(data.latest)}&size=1024x512`,
+    `/api/weather/image?product=radar&time=${encodeURIComponent(data.latest)}&size=2048x1024`,
   );
   if (image.status !== 200) throw new Error(`Radar image ${image.status}`);
   return {
