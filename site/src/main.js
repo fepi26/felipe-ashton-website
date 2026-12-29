@@ -88,5 +88,7 @@ document.querySelector('#copy-email').addEventListener('click', copyEmail);
 addEventListener('keydown', (event) => {
   if (event.key.toLowerCase() !== 'c' || event.repeat || isMenuOpen()) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  // Not offered on phones.
+  if (!document.querySelector('#copy-email').offsetParent) return;
   copyEmail();
 });

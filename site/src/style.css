@@ -779,6 +779,13 @@ footer p {
   }
 }
 
+/* No C key to press on phones and other touch screens. */
+@media (max-width: 767px), (pointer: coarse) {
+  .intro .copy-email {
+    display: none;
+  }
+}
+
 /* --- Phones ------------------------------------------------------------------ */
 
 @media (max-width: 767px) {

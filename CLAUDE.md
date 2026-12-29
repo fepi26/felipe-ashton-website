@@ -67,7 +67,7 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
 
 ### Home (main page, `/`)
 - Left: "Felipe Ashton", then my introduction with the small Harvard logo, "currently",
-  "before", "Press C to copy my email", and email, GitHub and LinkedIn icons.
+  "before", "Press C to copy my email" (not on phones), and email, GitHub and LinkedIn icons.
   - Email: felipeashton11@gmail.com
   - GitHub: https://github.com/fepi26
   - LinkedIn: https://www.linkedin.com/in/felipe-ashton-2b3759336/
