@@ -1,0 +1,77 @@
+:root {
+  --ink: #0b0f14;
+  --paper: #fff;
+  --ice: #8fc9ea;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+:root[data-look='night'] {
+  --ink: #e6f4fd;
+  --paper: #000;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+#globe {
+  position: fixed;
+  inset: 0;
+}
+
+#credits {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#credits summary {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: 1px solid var(--ice);
+  border-radius: 50%;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+#credits summary::-webkit-details-marker {
+  display: none;
+}
+
+#credits summary:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 3px;
+}
+
+.credits-panel {
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 48px));
+  margin-top: 10px;
+  padding: 4px 16px 14px;
+  border: 1px solid var(--ice);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.credits-panel a,
+#cesium-credits .cesium-credit-expand-link {
+  color: inherit;
+}
+
+#cesium-credits {
+  position: relative;
+  min-height: 28px;
+}
+
+#cesium-credits .cesium-credit-logoContainer {
+  margin-left: -4px;
+}

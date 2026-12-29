@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "PUPPETEER_SKIP_DOWNLOAD=1 npm ci",
+  "buildCommand": "npx vite build --config site/vite.config.js",
+  "outputDirectory": "site/dist"
+}
