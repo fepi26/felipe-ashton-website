@@ -60,7 +60,7 @@ export function createCard(card, { onClose }) {
       more.textContent = record.link.label;
       parts.push(more);
       card.replaceChildren(...parts);
-      card.dataset.kind = record.tag;
+      card.dataset.kind = record.kind;
       card.hidden = false;
     },
   };

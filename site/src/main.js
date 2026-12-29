@@ -2,6 +2,7 @@ import { createCard } from './card.js';
 import { createGlobe } from './globe.js';
 import { startLiveLayers } from './live.js';
 import { currentTheme, isMenuOpen, onMenu, onTheme } from './shell.js';
+import { ping } from './sounds.js';
 
 const EMAIL = 'felipeashton11@gmail.com';
 
@@ -23,6 +24,7 @@ const globe = createGlobe({
   background: pageColor(),
   onPick(record) {
     if (record) {
+      if (record.kind === 'news') ping();
       showing = 'marker';
       card.show(record);
     } else if (showing === 'marker') showNews();
@@ -36,9 +38,15 @@ const card = createCard(document.querySelector('#card'), {
   },
 });
 
+// Opening a story from the card sounds the same as clicking it on the globe.
+document.querySelector('#card').addEventListener('click', (event) => {
+  if (event.currentTarget.dataset.kind === 'news' && event.target.closest('a'))
+    ping();
+});
+
 function showNews() {
   showing = 'news';
-  if (latestNews) card.show(latestNews);
+  if (latestNews) card.show({ kind: 'news', ...latestNews });
   else card.hide();
 }
 

@@ -101,13 +101,15 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
   globe.
 - The globe can be turned by hand, with a mouse or a finger, while it keeps spinning. On
   phones, up and down still scrolls the page. Markers are larger and easier to tap there.
+- Clicking news, on the globe or its link in the card, makes a soft ping.
 - A source that fails shows nothing. Never show stale or invented data as live.
 - The existing news feed (GDELT) covers **conflict events only**. Label it honestly. If I
   want wider international relations news, propose a source and ask before adding it.
 
 ### Menu open (on every page)
 - Sidebar: 01 Start, 02 Projects, 03 Writing, and a close button. Escape also closes.
-  Names turn italic under the mouse.
+  Names turn italic under the mouse and make a short tap sound when pressed, with a buzz on
+  phones that allow it.
 - Left half of the screen (three quarters on phones) turns to night with stars and a comet.
 - On Home, city lights show on the Earth, which keeps spinning.
 - News markers, cards, my name block and all globe clicks are off.

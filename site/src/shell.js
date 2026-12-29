@@ -1,4 +1,5 @@
 /** The parts every page shares: the theme switch, the credits and the menu. */
+import { tap, wakeSound } from './sounds.js';
 
 const icon = (paths) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
@@ -121,8 +122,22 @@ function setMenu(open) {
   for (const listener of menuListeners) listener(open);
   (open ? closeButton : openButton).focus({ preventScroll: true });
 }
-openButton.addEventListener('click', () => setMenu(!isMenuOpen()));
+openButton.addEventListener('click', () => {
+  wakeSound();
+  setMenu(!isMenuOpen());
+});
 closeButton.addEventListener('click', () => setMenu(false));
+/** Long enough to hear the tap before the page changes. */
+const TAP_MS = 130;
+menu.querySelector('ol').addEventListener('click', (event) => {
+  const page = event.target.closest('a');
+  if (!page) return;
+  tap();
+  // Opening it in a new tab leaves this page, and its sound, alone.
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  setTimeout(() => location.assign(page.href), TAP_MS);
+});
 addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setMenu(false);
 });
