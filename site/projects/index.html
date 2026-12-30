@@ -1,41 +1,69 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Projects · Felipe Ashton</title>
-  <meta name="description" content="Projects by Felipe Ashton." />
+  <meta name="description" content="Projects and research by Felipe Ashton." />
   <link rel="icon" href="data:," />
-  <script src="/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;1,300&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:ital,wght@0,300;0,400;1,300&family=Manrope:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/projects.css" />
 </head>
-<body class="page">
+<body class="gallery">
   <main>
-    <h1>Projects</h1>
-    <ul class="projects">
-      <li class="project">
-        <h2>Codepreneur Network</h2>
-        <div class="project-image">Image coming soon</div>
-        <p>Teaching coding and entrepreneurship across South America.</p>
-        <span class="soon">Link coming soon</span>
+    <h1><span>Projects</span><span>Research</span></h1>
+    <ul class="track" tabindex="0" aria-label="Projects and research">
+      <li class="slide">
+        <div class="stand ice">
+          <div class="glow"></div>
+          <article class="card">
+            <a class="picture black" href="https://codepreneur-network2.vercel.app/" target="_blank" rel="noopener" draggable="false"><img src="../../public/images/codepreneur-logo.png" alt="Codepreneur Network website" width="200" height="200" draggable="false" /></a>
+            <h2>Codepreneur Network</h2>
+            <p>We are becoming the bridge between talent and opportunity through technology. We give young people the skills, support and opportunities to turn ideas into real solutions, reaching 150+ students across 2 countries and growing.</p>
+          </article>
+        </div>
       </li>
-      <li class="project">
-        <h2>Other Project</h2>
-        <div class="project-image">Image coming soon</div>
-        <p>One line about this project goes here.</p>
-        <span class="soon">Link coming soon</span>
+      <li class="slide">
+        <div class="stand violet">
+          <div class="glow"></div>
+          <article class="card">
+            <div class="picture black"></div>
+            <h2>Connecting the Dots Against Human Trafficking</h2>
+            <p>A proposal for a centralized data system in Miami-Dade County that would bring human trafficking case information together across agencies, helping identify patterns, connect investigations, and improve coordination in combating trafficking networks.</p>
+          </article>
+        </div>
       </li>
-      <li class="project">
-        <h2>Other Project</h2>
-        <div class="project-image">Image coming soon</div>
-        <p>One line about this project goes here.</p>
-        <span class="soon">Link coming soon</span>
+      <li class="slide">
+        <div class="stand cyan">
+          <div class="glow"></div>
+          <article class="card">
+            <div class="picture whole"><img src="../../public/images/prompt-injection-results.png" alt="Prompt injection experimental results for Llama 3.2, Gemma 3 and Qwen 2.5: scatterplots and statistics tables" width="1451" height="840" draggable="false" /></div>
+            <h2>Prompt Injection in Legal LLMs</h2>
+            <p>This is an ongoing research project investigating how prompt injection can compromise the accuracy and impartiality of AI-assisted legal decision-making through controlled experiments with Large Language Models (LLMs) and a survey of legal professionals experienced in AI integration and regulation.</p>
+          </article>
+        </div>
+      </li>
+      <li class="slide">
+        <div class="stand orange">
+          <div class="glow"></div>
+          <article class="card">
+            <div class="picture"><img src="../../public/images/beamng-logo.png" alt="BeamNG logo" width="360" height="360" draggable="false" /></div>
+            <h2>BeamNG.drive Vision-Based Autonomous Driving System</h2>
+            <p>This is an ongoing personal project developing an autonomous driving system using computer vision, training neural networks to control a simulated vehicle through visual inputs by predicting steering, throttle, and braking commands.</p>
+          </article>
+        </div>
       </li>
     </ul>
+    <nav class="dots" aria-label="Cards">
+      <button type="button" class="dot" aria-label="Codepreneur Network"><span></span></button>
+      <button type="button" class="dot" aria-label="Connecting the Dots Against Human Trafficking"><span></span></button>
+      <button type="button" class="dot" aria-label="Prompt Injection in Legal LLMs"><span></span></button>
+      <button type="button" class="dot" aria-label="BeamNG.drive Vision-Based Autonomous Driving System"><span></span></button>
+    </nav>
   </main>
-  <script type="module" src="/src/shell.js"></script>
+  <script type="module" src="/src/projects.js"></script>
 </body>
 </html>

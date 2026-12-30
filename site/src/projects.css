@@ -1,0 +1,289 @@
+/* The Projects page: always white and ice blue, whatever the site's theme. */
+
+.gallery {
+  --card: min(540px, 80vw);
+  --gap: clamp(18px, 6vw, 90px);
+  --edge: #cfe6f5;
+
+  color: #33424d;
+  background: linear-gradient(#fff, #f1f8fd) fixed;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+/* No cloth here, and no dark version to switch to. */
+.gallery::after,
+.gallery #theme {
+  display: none;
+}
+
+.gallery main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 84px 0 24px;
+}
+
+.gallery h1 {
+  position: absolute;
+  top: 24px;
+  left: clamp(24px, 4.3vw, 80px);
+  display: grid;
+  color: #0b1822;
+  font:
+    500 clamp(32px, 3.4vw, 44px) / 1.2 Newsreader,
+    Georgia,
+    serif;
+}
+
+.gallery h1 span {
+  grid-area: 1 / 1;
+}
+
+.gallery h1 span:last-child {
+  opacity: 0;
+}
+
+/* --- The row ---------------------------------------------------------------- */
+
+.track {
+  display: flex;
+  gap: var(--gap);
+  /* Above and below: room for the glow and for a leaning card. */
+  margin: -40px 0 -50px;
+  padding: 84px calc((100% - var(--card)) / 2) 108px;
+  overflow: auto hidden;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  user-select: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track:focus-visible {
+  outline-offset: -6px;
+}
+
+.track.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+.slide {
+  display: flex;
+  flex: 0 0 var(--card);
+  scroll-snap-align: center;
+}
+
+/* --- The card ----------------------------------------------------------------- */
+
+/* Set by projects.js: --x and --y are where the weight rests, -1 to 1 from the
+   middle; --press is 0 at rest and 1 under the pointer. */
+.stand {
+  --x: 0;
+  --y: 0;
+  --press: 0;
+
+  position: relative;
+  display: flex;
+  width: 100%;
+  perspective: 1100px;
+}
+
+.ice {
+  --glow: #8fd0f5;
+}
+
+.violet {
+  --glow: #a78bfa;
+}
+
+.cyan {
+  --glow: #35d5ea;
+}
+
+.orange {
+  --glow: #ff7a1a;
+}
+
+.glow {
+  position: absolute;
+  inset: 5% 3% 1%;
+  border-radius: 40px;
+  background: var(--glow);
+  opacity: calc(0.34 + 0.3 * var(--press));
+  filter: blur(34px);
+  transform: translate(calc(var(--x) * -14px), calc(var(--y) * -14px));
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px 16px 22px;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      circle at calc(50% + var(--x) * 50%) calc(50% + var(--y) * 50%),
+      rgb(255 255 255 / calc(var(--press) * 100%)),
+      transparent 60%
+    ),
+    linear-gradient(
+      rgb(222 240 251 / calc(var(--press) * 60%)),
+      rgb(222 240 251 / calc(var(--press) * 60%))
+    ),
+    #fff;
+  box-shadow:
+    calc(var(--x) * -16px) calc(12px + var(--y) * -14px) 34px
+      color-mix(in srgb, var(--glow) 25%, rgb(35 80 110 / 14%)),
+    0 1px 3px rgb(35 80 110 / 8%);
+}
+
+/* Three layers only while it leans: at rest the text is drawn flat. */
+.leaning .card {
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+}
+
+.leaning .picture {
+  transform: translateZ(calc(var(--press) * 26px));
+}
+
+.leaning .card h2 {
+  transform: translateZ(calc(var(--press) * 16px));
+}
+
+.picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.picture.black {
+  border-color: #000;
+  background: #000;
+}
+
+a.picture {
+  cursor: pointer;
+}
+
+.dragging a.picture {
+  cursor: grabbing;
+}
+
+.picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at calc(50% + var(--x) * 50%) calc(80% + var(--y) * 80%),
+    rgb(255 255 255 / 20%),
+    transparent 55%
+  );
+  opacity: var(--press);
+  pointer-events: none;
+}
+
+/* Never larger than the file, never cropped. */
+.picture img {
+  display: block;
+  width: auto;
+  max-width: 70%;
+  height: auto;
+  max-height: 70%;
+}
+
+.picture.whole img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.card h2 {
+  margin: 18px 6px 0;
+  color: #0b1822;
+  font:
+    500 25px/1.2 Newsreader,
+    Georgia,
+    serif;
+  text-wrap: balance;
+}
+
+.card p {
+  margin: 9px 6px 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+/* --- The dots ----------------------------------------------------------------- */
+
+.dots {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.dot span {
+  display: grid;
+  width: 11px;
+  height: 11px;
+  overflow: hidden;
+  border: 1.5px solid #5fb2dd;
+  border-radius: 50%;
+}
+
+.dot span::before {
+  content: '';
+  background: #5fb2dd;
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+}
+
+@media (max-width: 767px) {
+  .gallery main {
+    padding-top: 72px;
+  }
+
+  .track {
+    padding-top: 70px;
+    padding-bottom: 96px;
+  }
+
+  .card {
+    padding: 12px 12px 18px;
+  }
+
+  .card h2 {
+    margin-top: 14px;
+    font-size: 21px;
+  }
+
+  .card p {
+    font-size: 14px;
+    line-height: 1.55;
+  }
+}

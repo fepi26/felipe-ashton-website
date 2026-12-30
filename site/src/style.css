@@ -531,7 +531,7 @@ footer p {
   visibility: hidden;
 }
 
-/* --- Projects and writing --------------------------------------------------- */
+/* --- Writing --------------------------------------------------- */
 
 .page main {
   /* Above the weave, so its text stays crisp. */
@@ -539,51 +539,6 @@ footer p {
   max-width: 1240px;
   margin: 0 auto;
   padding: 88px clamp(24px, 4.3vw, 80px) 60px;
-}
-
-.projects {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(18px, 3vw, 44px);
-  margin: 36px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.project {
-  display: flex;
-  flex-direction: column;
-  padding: 20px;
-  border: 1px solid rgb(124 200 245 / 28%);
-  border-radius: 14px;
-  background: var(--panel);
-}
-
-.project h2 {
-  margin: 0;
-  color: var(--bright);
-  font-size: 19px;
-  font-weight: 500;
-}
-
-.project-image {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 3;
-  margin: 16px 0;
-  border: 1px dashed var(--line);
-  border-radius: 8px;
-}
-
-.project p {
-  flex: 1;
-  margin: 0 0 14px;
-}
-
-.soon,
-.project-image {
-  color: var(--soft);
-  font-size: 13px;
 }
 
 .shelf {
@@ -831,10 +786,6 @@ footer p {
 
   #menu {
     right: 25%;
-  }
-
-  .projects {
-    grid-template-columns: 1fr;
   }
 
   .book span {

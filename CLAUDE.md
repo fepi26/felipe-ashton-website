@@ -36,7 +36,7 @@ God's Eye View code in this repo, presented exactly as described below.
 
 ## 5. Design images
 These are the **first** concept. My later screenshot replaced their look and the Home
-layout; sections 6 and 7 describe it. They still show the layout of Projects and Writing.
+layout; sections 6 and 7 describe it. They still show the layout of Writing.
 Do not copy the drawn objects, sketch globe, book art or fonts. Red text says what goes in
 a spot and is never shown.
 
@@ -116,8 +116,15 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
 - Closing restores everything. Opening and closing quickly must not break it.
 
 ### Projects
-- Three cards: Codepreneur Network, Other Project, Other Project.
-- Panels with a thin ice-blue edge; image, title, one line and a link each.
+My later instructions replaced the design image for this page.
+- Always white and ice blue, with no cloth and no theme button. Newsreader headings, Inter text.
+- A sideways row of four cards, one centered at a time: Codepreneur Network, Connecting the
+  Dots, Prompt Injection in Legal LLMs, BeamNG.drive. Their texts are mine: do not reword them.
+- The heading crossfades to "Research" on card 3. Four dots fill as the row moves.
+- Wheel, trackpad, drag, swipe, arrow keys and dots all move the row, one card at a time.
+- The pointer is a weight on the card: the side under it sinks, up to 12 degrees. No tilt with
+  reduced motion.
+- Images are the files in `public/images/`: never redrawn, cropped, stretched or enlarged.
 
 ### Writing
 - Three standing books: Research, Law, Award Winning. Ink black, graphite, deep navy.
