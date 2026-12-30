@@ -1,4 +1,4 @@
-/* An article: one column in the site's dark, or on white in the light theme. */
+/* An article: one column in the same page color and cloth as Writing. */
 
 .reading {
   --ink: #ece8e0;
@@ -8,13 +8,9 @@
   background: var(--page);
 }
 
+/* The page, its cloth and its colors are the site's own, as on Writing. */
 :root[data-theme='light'] .reading {
-  --page: #fff;
-  --panel: #fff;
   --ink: #16191c;
-  --bright: #0b1822;
-  --soft: #5c6b76;
-  --line: #d6e8f3;
   --accent-line: #8fcdf0;
 }
 

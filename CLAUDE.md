@@ -153,8 +153,8 @@ My later instructions replaced the design image for this page.
 - A file with `draft: true` is left out of production completely. It shows, marked "Draft", on
   Vercel's previews and in development.
 - Articles: one 680px column, Newsreader text, Inter for details and Works Cited, a thin
-  ice-blue progress bar, and contents in the left margin on wide screens. White in the light
-  theme, the site's near-black in the dark one.
+  ice-blue progress bar, and contents in the left margin on wide screens. Their page color
+  and cloth are the same as on Writing, in both themes.
 
 Use clear placeholders for project content until I provide it.
 

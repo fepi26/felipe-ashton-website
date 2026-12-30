@@ -1,5 +1,5 @@
 ---
-title: "Latin America, Andean Governments and the Need for Innovation"
+title: "Latin America, Andean Governments and the Urge for Innovation: Lessons from Codepreneur Network"
 author: "Felipe Ashton"
 date: 2026-11-16
 slug: latin-america-innovation
