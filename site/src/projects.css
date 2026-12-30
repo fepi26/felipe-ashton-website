@@ -237,6 +237,18 @@ a.picture {
   max-height: 100%;
 }
 
+/* A photo fills its frame, which takes the photo's own shape. */
+.picture.photo {
+  aspect-ratio: auto;
+  border: 0;
+}
+
+.picture.photo img {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+}
+
 .card h2 {
   margin: 18px 6px 0;
   color: var(--title);
