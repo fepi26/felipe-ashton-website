@@ -12,7 +12,7 @@
   --dot: #7cc8f5;
 
   color: #b7c7d2;
-  background: linear-gradient(#070c11, #0b151d) fixed;
+  background: linear-gradient(#192229, #1b2831) fixed;
   font-family: Inter, system-ui, sans-serif;
 }
 
@@ -29,9 +29,13 @@
   background: linear-gradient(#fff, #f1f8fd) fixed;
 }
 
-/* No cloth here. */
+/* The same cloth as Home, but behind the cards so their text stays clear. */
+.gallery {
+  isolation: isolate;
+}
+
 .gallery::after {
-  display: none;
+  z-index: -1;
 }
 
 .gallery main {

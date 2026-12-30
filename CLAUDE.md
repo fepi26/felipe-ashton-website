@@ -117,8 +117,8 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
 
 ### Projects
 My later instructions replaced the design image for this page.
-- Follows the site's theme: deep night blue when dark, white and ice blue when light. No
-  cloth. The images keep their own white or black behind them. Newsreader headings, Inter text.
+- Follows the site's theme: deep night blue when dark, white and ice blue when light, with
+  the same woven cloth as Home behind the cards. The images keep their own white or black behind them. Newsreader headings, Inter text.
 - A sideways row of four cards, one centered at a time: Codepreneur Network, Connecting the
   Dots, Prompt Injection in Legal LLMs, BeamNG.drive. Their texts are mine: do not reword them.
 - The heading crossfades to "Research" on card 3. Four dots fill as the row moves.
