@@ -649,173 +649,53 @@ footer p {
   padding: 88px clamp(24px, 4.3vw, 80px) 60px;
 }
 
-.shelf {
-  display: flex;
-  justify-content: space-evenly;
-  align-items: flex-end;
-  margin: 44px 0 0;
+/* A line for each piece: its name, and far off its faint date. */
+.articles {
+  margin: 40px 0 0;
   padding: 0;
-  border-bottom: 1px solid var(--soft);
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 
-.book {
-  --cover: #0f0e0d;
-
-  display: grid;
-  place-items: center;
-  width: clamp(62px, 8vw, 96px);
-  height: min(58vh, 480px);
-  padding: 0;
-  border: 1px solid rgb(232 228 220 / 16%);
-  border-bottom: 0;
-  border-radius: 5px 5px 0 0;
-  color: #ece7dd;
-  background:
-    linear-gradient(#7cc8f5, #7cc8f5) 50% 26px / 62% 1px no-repeat,
-    linear-gradient(#7cc8f5, #7cc8f5) 50% 32px / 62% 1px no-repeat,
-    linear-gradient(#7cc8f5, #7cc8f5) 50% calc(100% - 26px) / 62% 1px no-repeat,
-    linear-gradient(#7cc8f5, #7cc8f5) 50% calc(100% - 32px) / 62% 1px no-repeat,
-    linear-gradient(
-      90deg,
-      rgb(0 0 0 / 45%),
-      rgb(255 255 255 / 9%) 28%,
-      transparent 55%,
-      rgb(0 0 0 / 40%)
-    ),
-    var(--cover);
-  font: inherit;
-  cursor: pointer;
-  transition: transform 0.25s;
+.articles li {
+  border-bottom: 1px solid var(--line);
 }
 
-.book.law {
-  --cover: #45464a;
-}
-
-.book.award-winning {
-  --cover: #14233f;
-}
-
-.book:hover {
-  transform: translateY(-10px);
-}
-
-.book span {
-  font-size: clamp(18px, 2vw, 24px);
-  font-weight: 500;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-}
-
-.open-book {
-  width: min(820px, calc(100vw - 32px));
-  max-width: none;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  background: none;
-}
-
-.open-book::backdrop {
-  background: rgb(8 8 7 / 72%);
-}
-
-.open-book .close {
-  position: absolute;
-  top: -48px;
-  right: 0;
-  color: #ece7dd;
-}
-
-.spread {
-  --cover: #0f0e0d;
-
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--cover);
-  perspective: 1600px;
-}
-
-[data-book='law'] .spread {
-  --cover: #45464a;
-}
-
-[data-book='award-winning'] .spread {
-  --cover: #14233f;
-}
-
-.leaf {
+.articles a {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: min(56vh, 460px);
-  padding: clamp(20px, 4vw, 44px);
-  color: #37322a;
-  background: linear-gradient(90deg, #ece6da 80%, #d3ccbd);
-}
-
-.leaf.left {
-  transform-origin: right;
-}
-
-.leaf.right {
-  gap: 18px;
-  background: linear-gradient(270deg, #f1ebdf 80%, #d3ccbd);
+  gap: clamp(20px, 6vw, 96px);
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 24px 0;
+  font-size: 18px;
+  line-height: 1.45;
   text-decoration: none;
+  transition: color 0.25s;
 }
 
-.open-book[open] .leaf.left {
-  animation: open-leaf 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-@keyframes open-leaf {
-  from {
-    transform: rotateY(88deg);
-  }
-}
-
-.leaf h2 {
-  margin: 0;
-  color: #14120e;
-  font-size: clamp(22px, 4vw, 34px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-}
-
-.leaf.right:hover {
-  color: #14120e;
-}
-
-.read-link {
-  color: #1c6c9c;
-  font-weight: 500;
-  text-decoration: underline;
-}
-
-.reader p {
-  margin: 0 0 14px;
-}
-
-.pdf {
-  display: grid;
-  place-items: center;
-  height: calc(100vh - 230px);
-  min-height: 420px;
-  margin-top: 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+.articles time {
+  flex: none;
   color: var(--soft);
-  background: var(--panel);
+  font-size: 14px;
+  opacity: 0.72;
+  transition: opacity 0.25s;
 }
 
-.pdf iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: inherit;
+.articles a:hover time {
+  opacity: 1;
+}
+
+.draft {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px dashed currentcolor;
+  border-radius: 4px;
+  color: var(--soft);
+  font:
+    500 11px/1.6 Manrope,
+    system-ui,
+    sans-serif;
+  vertical-align: 2px;
 }
 
 /* --- Fingers ---------------------------------------------------------------- */
@@ -940,8 +820,13 @@ footer p {
     transform: translate(-50%, -50%);
   }
 
-  .book span {
-    font-size: 17px;
+  .articles a {
+    padding: 20px 0;
+    font-size: 16px;
+  }
+
+  .articles time {
+    font-size: 12.5px;
   }
 }
 
@@ -953,14 +838,13 @@ footer p {
   .globe-view,
   body::after,
   .intro li,
-  .book {
+  .articles * {
     transition: none;
   }
 
   .arriving main,
   .arriving footer,
-  .arriving .controls,
-  .open-book[open] .leaf.left {
+  .arriving .controls {
     animation: none;
   }
 }

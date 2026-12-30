@@ -36,7 +36,7 @@ God's Eye View code in this repo, presented exactly as described below.
 
 ## 5. Design images
 These are the **first** concept. My later screenshot replaced their look and the Home
-layout; sections 6 and 7 describe it. They still show the layout of Writing.
+layout; sections 6 and 7 describe it. They no longer show Writing.
 Do not copy the drawn objects, sketch globe, book art or fonts. Red text says what goes in
 a spot and is never shown.
 
@@ -143,12 +143,18 @@ My later instructions replaced the design image for this page.
 - Images are the files in `public/images/`: never redrawn, cropped, stretched or enlarged.
 
 ### Writing
-- Three standing books: Research, Law, Award Winning. Ink black, graphite, deep navy.
-- Clicking a book opens it with short text inside. Clicking that text opens a separate
-  page showing the PDF.
+- A plain list with a line between items: the title, and its faint date at the other end.
+- Texts are Markdown files in `content/writing/`, shown word for word. Never reword or correct
+  them; tell me if something looks wrong. `list.json` there sets the order, list titles and tags;
+  a new file not named in it is added at the end. No date in a file means none is shown.
+- `site/articles.js` turns each into a page at `/writing/<slug>/` during the build.
+- A file with `draft: true` is left out of production completely. It shows, marked "Draft", on
+  Vercel's previews and in development.
+- Articles: one 680px column, Newsreader text, Inter for details and Works Cited, a thin
+  ice-blue progress bar, and contents in the left margin on wide screens. White in the light
+  theme, the site's near-black in the dark one.
 
-Use clear placeholders for project and writing content until I provide it. Book texts and
-PDF addresses are set in `site/src/works.js`.
+Use clear placeholders for project content until I provide it.
 
 ## 8. Vercel
 - God's Eye View gets live data through its **local development server**, which Vercel

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import { createBrowserViteConfig } from '../build/vite.js';
+import { articles } from './articles.js';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -61,9 +62,15 @@ export default defineConfig(({ command, mode }) => {
     ...process.env,
   });
   const config = createBrowserViteConfig({ command });
+  const writing = articles({ command });
   return {
     ...config,
-    plugins: [...config.plugins, localFunctions(), cesiumOnHomeOnly],
+    plugins: [
+      ...config.plugins,
+      localFunctions(),
+      cesiumOnHomeOnly,
+      writing.plugin,
+    ],
     root: path('.'),
     envDir: false,
     // The shared settings pre-bundle packages only God's Eye View's page uses.
@@ -75,12 +82,9 @@ export default defineConfig(({ command, mode }) => {
       outDir: 'dist',
       emptyOutDir: true,
       rolldownOptions: {
-        input: [
-          'index.html',
-          'projects/index.html',
-          'writing/index.html',
-          'writing/read/index.html',
-        ].map((page) => path(page)),
+        input: ['index.html', 'projects/index.html', 'writing/index.html']
+          .map((page) => path(page))
+          .concat(writing.inputs),
       },
     },
   };
