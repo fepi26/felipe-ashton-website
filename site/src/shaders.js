@@ -8,6 +8,16 @@ float facingOf(vec3 positionEC) {
   return dot(normalize(positionEC - centerEC), -normalize(positionEC));
 }`;
 
+/**
+ * The canvas holds only the part of the globe's square that is on the screen:
+ * scale and offset from Cesium's own projection to it.
+ */
+const TO_CANVAS = `
+uniform vec4 u_crop;
+vec4 toCanvas(vec4 clip) {
+  return vec4(clip.xy * u_crop.xy + u_crop.zw * clip.w, clip.zw);
+}`;
+
 const FRAGMENT_UNIFORMS = `
 uniform vec4 u_color;
 uniform float u_far;
@@ -29,11 +39,12 @@ uniform float u_pixelRatio;
 uniform float u_width;
 out float v_facing;
 ${FACING}
+${TO_CANVAS}
 void main() {
   vec4 p = czm_computePosition();
   v_facing = facingOf((czm_modelViewRelativeToEye * p).xyz);
-  gl_Position = czm_modelViewProjectionRelativeToEye * p;
-  vec4 other = czm_viewProjection * vec4(otherEnd, 1.0);
+  gl_Position = toCanvas(czm_modelViewProjectionRelativeToEye * p);
+  vec4 other = toCanvas(czm_viewProjection * vec4(otherEnd, 1.0));
   vec2 along = (other.xy / other.w - gl_Position.xy / gl_Position.w) * czm_viewport.zw;
   float size = length(along);
   vec2 across = size > 0.0 ? vec2(-along.y, along.x) / size : vec2(0.0);
@@ -54,13 +65,14 @@ uniform float u_pixelRatio;
 out float v_facing;
 out float v_radius;
 ${FACING}
+${TO_CANVAS}
 void main() {
   vec4 p = czm_computePosition();
   v_facing = facingOf((czm_modelViewRelativeToEye * p).xyz);
   v_radius = dotSize * u_pixelRatio * 0.5;
   // One pixel over, for the soft edge.
   gl_PointSize = v_radius * 2.0 + 1.0;
-  gl_Position = czm_modelViewProjectionRelativeToEye * p;
+  gl_Position = toCanvas(czm_modelViewProjectionRelativeToEye * p);
 }`;
 
 export const POINT_FS = `${FRAGMENT_UNIFORMS}
@@ -78,10 +90,11 @@ in vec3 position3DHigh;
 in vec3 position3DLow;
 in float batchId;
 out vec3 v_positionEC;
+${TO_CANVAS}
 void main() {
   vec4 p = czm_computePosition();
   v_positionEC = (czm_modelViewRelativeToEye * p).xyz;
-  gl_Position = czm_modelViewProjectionRelativeToEye * p;
+  gl_Position = toCanvas(czm_modelViewProjectionRelativeToEye * p);
 }`;
 
 /**
@@ -125,6 +138,7 @@ uniform float u_fade;
 flat out vec2 v_heading;
 flat out float v_pixels;
 flat out float v_visible;
+${TO_CANVAS}
 void main() {
   vec3 start = position3DHigh + position3DLow;
   vec3 world = normalize(start + velocity * u_age) * length(start);
@@ -137,9 +151,9 @@ void main() {
     v_visible = u_fade > 0.0
       ? smoothstep(1.0 - u_fade, 1.0 + 0.3 * u_fade, miss)
       : step(1.0, miss);
-  gl_Position = czm_projection * vec4(positionEC, 1.0);
-  vec4 ahead = czm_viewProjection * vec4(world + velocity * 300.0, 1.0);
-  vec2 heading = ahead.xy / ahead.w - gl_Position.xy / gl_Position.w;
+  gl_Position = toCanvas(czm_projection * vec4(positionEC, 1.0));
+  vec4 ahead = toCanvas(czm_viewProjection * vec4(world + velocity * 300.0, 1.0));
+  vec2 heading = (ahead.xy / ahead.w - gl_Position.xy / gl_Position.w) * czm_viewport.zw;
   v_heading = length(heading) > 0.0 ? normalize(heading) : vec2(0.0, 1.0);
   v_pixels = u_size * u_pixelRatio + 2.0;
   gl_PointSize = v_pixels;
@@ -196,11 +210,12 @@ in float batchId;
 out float v_facing;
 out vec2 v_st;
 ${FACING}
+${TO_CANVAS}
 void main() {
   vec4 p = czm_computePosition();
   v_facing = facingOf((czm_modelViewRelativeToEye * p).xyz);
   v_st = st;
-  gl_Position = czm_modelViewProjectionRelativeToEye * p;
+  gl_Position = toCanvas(czm_modelViewProjectionRelativeToEye * p);
 }`;
 
 export const PICTURE_FS = `${FRAGMENT_UNIFORMS}

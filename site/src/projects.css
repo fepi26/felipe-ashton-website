@@ -10,6 +10,8 @@
   --shade: rgb(0 0 0 / 55%);
   --title: #f3f9fd;
   --dot: #7cc8f5;
+  --page: #1a252d;
+  --bright: var(--title);
 
   color: #b7c7d2;
   background: linear-gradient(#192229, #1b2831) fixed;
@@ -24,6 +26,7 @@
   --shade: rgb(35 80 110 / 14%);
   --title: #0b1822;
   --dot: #5fb2dd;
+  --page: #f8fcfe;
 
   color: #33424d;
   background: linear-gradient(#fff, #f1f8fd) fixed;

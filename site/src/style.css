@@ -7,6 +7,15 @@
   --line: rgb(232 228 220 / 14%);
   --blue: #7cc8f5;
   --weave: 0.3;
+  --cloth:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .55' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='480' height='480' filter='url(%23a)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .012' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='480' height='480' filter='url(%23a)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(rgb(0 0 0 / 16%) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 16%) 0 1px,
+      transparent 1px 3px
+    );
   color-scheme: dark;
   color: var(--text);
   background: var(--page);
@@ -47,15 +56,8 @@ body::after {
   z-index: 1;
   pointer-events: none;
   opacity: var(--weave);
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .55' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='480' height='480' filter='url(%23a)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .012' numOctaves='2' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='480' height='480' filter='url(%23a)'/%3E%3C/svg%3E"),
-    repeating-linear-gradient(rgb(0 0 0 / 16%) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(
-      90deg,
-      rgb(0 0 0 / 16%) 0 1px,
-      transparent 1px 3px
-    );
+
+  background-image: var(--cloth);
 }
 
 main,
@@ -311,6 +313,17 @@ kbd {
   cursor: grab;
 }
 
+/* Cut by globe.js to the part on the screen. */
+.globe-view {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+
+.ready .globe-view {
+  opacity: 1;
+}
+
 #globe .cesium-widget,
 #globe canvas {
   /* A finger moving sideways turns the globe; up and down scrolls the page.
@@ -350,8 +363,7 @@ footer p {
   padding: 16px 18px 18px;
   border: 1px solid rgb(124 200 245 / 28%);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--panel) 90%, transparent);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
   font-size: 14px;
 }
 
@@ -431,8 +443,9 @@ footer p {
   z-index: 6;
   overflow: hidden;
   visibility: hidden;
-  color: #e6f1f8;
-  background: #0b0c0e;
+  border-right: 1px solid var(--line);
+  color: var(--bright);
+  background: var(--page);
   transform: translateX(-100%);
   transition:
     transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
@@ -445,11 +458,14 @@ footer p {
   transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.stars {
+/* The same cloth as the page's, under the names. */
+#menu::before {
+  content: '';
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  pointer-events: none;
+  opacity: var(--weave);
+  background-image: var(--cloth);
 }
 
 #menu .close {
@@ -462,20 +478,22 @@ footer p {
 #menu ol {
   position: absolute;
   top: 50%;
-  left: clamp(24px, 4.3vw, 80px);
+  left: clamp(24px, 5vw, 80px);
+  display: grid;
+  gap: clamp(26px, 6.4vh, 60px);
   margin: 0;
   padding: 0;
   list-style: none;
-  transform: translateY(-60%);
+  transform: translateY(-50%);
 }
 
 #menu a {
   display: flex;
-  gap: 18px;
+  gap: 24px;
   align-items: baseline;
-  padding: 6px 0;
+  width: fit-content;
   color: inherit;
-  font-size: clamp(28px, 3.4vw, 44px);
+  font-size: clamp(30px, 4vw, 60px);
   font-weight: 500;
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -483,7 +501,7 @@ footer p {
 }
 
 #menu a span {
-  color: #7cc8f5;
+  color: var(--blue);
   font:
     italic 300 14px 'JetBrains Mono',
     monospace;
@@ -491,7 +509,7 @@ footer p {
 
 #menu a:hover,
 #menu a[aria-current] {
-  color: #7cc8f5;
+  color: var(--blue);
 }
 
 #menu a:hover,
@@ -499,30 +517,66 @@ footer p {
   font-style: italic;
 }
 
-.comet {
-  position: absolute;
-  bottom: 17%;
-  left: 14%;
-  width: clamp(120px, 15vw, 220px);
-  height: 5px;
-  border-radius: 50% 6px 6px 50%;
-  background: linear-gradient(90deg, transparent, #58b4ea88 60%, #f2faff);
-  filter: drop-shadow(0 0 8px #58b4ea);
-  transform: rotate(32deg);
+/* From the names to cities on the globe; see menuLines.js. */
+.menu-lines {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-.menu-open .comet {
-  animation: comet 14s linear infinite;
+.menu-open .menu-lines {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.25s 0.3s;
 }
 
-@keyframes comet {
-  from {
-    transform: translate(-40vw, -25vw) rotate(32deg);
-  }
+.menu-lines path {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 1.2;
+  transition:
+    stroke 0.25s,
+    stroke-width 0.25s,
+    stroke-opacity 0.25s;
+}
 
-  to {
-    transform: translate(48vw, 30vw) rotate(32deg);
-  }
+.menu-lines .glow {
+  stroke: var(--blue);
+  stroke-width: 9;
+  stroke-opacity: 0;
+}
+
+.menu-lines .start {
+  fill: var(--soft);
+  transition: fill 0.25s;
+}
+
+.menu-lines .end {
+  fill: var(--bright);
+}
+
+.menu-lines .pulse {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.5;
+}
+
+.menu-lines .lit .line {
+  stroke: var(--blue);
+  stroke-width: 2.6;
+}
+
+.menu-lines .lit .glow {
+  stroke-opacity: 0.2;
+}
+
+.menu-lines .lit .start {
+  fill: var(--blue);
 }
 
 .menu-open .intro,
@@ -784,8 +838,47 @@ footer p {
     padding: 28px 24px 26px;
   }
 
+  /* The menu fills the screen, with the globe over its right side. */
   #menu {
-    right: 25%;
+    right: 0;
+    border: 0;
+  }
+
+  #menu a {
+    gap: 12px;
+    font-size: 29px;
+  }
+
+  #menu ol {
+    left: 20px;
+  }
+
+  /* Pinned to the screen, the globe leaves its height behind. */
+  .menu-open .stage {
+    padding-top: calc(var(--earth) * 1.24);
+  }
+
+  /* Here the page's own cloth is lifted over both. */
+  .home #menu::before {
+    content: none;
+  }
+
+  .home::after {
+    transition: z-index 0s 0.45s;
+  }
+
+  .menu-open .home::after {
+    z-index: 8;
+    transition: none;
+  }
+
+  .menu-open #globe {
+    position: fixed;
+    top: 50%;
+    left: 100%;
+    z-index: 7;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
   }
 
   .book span {
@@ -796,12 +889,15 @@ footer p {
 @media (prefers-reduced-motion: reduce) {
   #menu,
   .menu-open #menu,
+  .menu-open .menu-lines,
+  .menu-lines *,
+  .globe-view,
+  body::after,
   .intro li,
   .book {
     transition: none;
   }
 
-  .menu-open .comet,
   .open-book[open] .leaf.left {
     animation: none;
   }

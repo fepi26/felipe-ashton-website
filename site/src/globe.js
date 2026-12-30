@@ -1,6 +1,7 @@
 import * as Cesium from 'cesium';
 import { createApplicationViewer } from '../../src/render/cesium/applicationViewer.js';
 import data from './globeData.json';
+import { PLACES } from './places.js';
 import {
   GLOW_VS,
   glowFragmentShader,
@@ -19,6 +20,8 @@ const SECONDS_PER_TURN = 90;
 const START_LATITUDE = Cesium.Math.toRadians(18);
 const START_LONGITUDE = Cesium.Math.toRadians(-80);
 const RADIUS = Cesium.Ellipsoid.WGS84.maximumRadius;
+/** The Earth's angle of view: its square container is this wide, halved. */
+const HALF_VIEW = Math.tan(Cesium.Math.toRadians(30));
 /** How far out the rim's glow reaches, in Earth radii. */
 const GLOW_REACH = 1.2;
 
@@ -45,6 +48,11 @@ const LOOKS = {
     dark: rgba('#6b665b', 0.85),
     light: rgba('#7d7566', 0.9),
     far: 0.16,
+  },
+  routes: {
+    dark: rgba('#a39b8c', 0.34),
+    light: rgba('#6d6659', 0.36),
+    far: 0,
   },
   cities: { dark: rgba('#fbecd2', 0.95), light: rgba('#8a5a1c', 0.9) },
 };
@@ -97,6 +105,52 @@ const DRAG_START = 6;
 const SATELLITE_FADE = 0.12;
 const MAX_TILT = Cesium.Math.toRadians(80);
 
+/** Flight-map arcs between cities, shown with the menu. */
+const ROUTES = [
+  ['Honolulu', 'Tokyo'],
+  ['Honolulu', 'Los Angeles'],
+  ['Honolulu', 'Auckland'],
+  ['Auckland', 'Santiago'],
+  ['Auckland', 'Sydney'],
+  ['Suva', 'Papeete'],
+  ['Tokyo', 'Sydney'],
+  ['Tokyo', 'Singapore'],
+  ['Singapore', 'Perth'],
+  ['Singapore', 'Mumbai'],
+  ['Los Angeles', 'New York'],
+  ['Los Angeles', 'Mexico City'],
+  ['New York', 'London'],
+  ['New York', 'Miami'],
+  ['Miami', 'Lisbon'],
+  ['Miami', 'São Paulo'],
+  ['Miami', 'Bogota'],
+  ['Bogota', 'Lima'],
+  ['Lima', 'Santiago'],
+  ['São Paulo', 'Lagos'],
+  ['São Paulo', 'Cape Town'],
+  ['London', 'Istanbul'],
+  ['Lagos', 'Cairo'],
+  ['Cape Town', 'Nairobi'],
+  ['Nairobi', 'Mumbai'],
+  ['Istanbul', 'Delhi'],
+  ['Mumbai', 'Bangkok'],
+  ['Cape Town', 'Perth'],
+];
+
+/**
+ * How finely the globe is drawn, best first: the most pixels per CSS pixel,
+ * and samples per pixel for smooth edges. Slow computers step down.
+ */
+const QUALITY = [
+  { ratio: 1.5, touchRatio: 2, samples: 4 },
+  { ratio: 1.25, touchRatio: 1.5, samples: 2 },
+  { ratio: 1, touchRatio: 1.25, samples: 2 },
+  { ratio: 0.8, touchRatio: 1, samples: 2 },
+];
+/** Frames slower than this, in milliseconds, are worth a step down. */
+const SLOW_FRAME = 24;
+const FRAMES_PER_CHECK = 45;
+
 /** Muted radar colors, by heaviness of rain: red, green, blue, opacity. */
 const RAIN_COLORS = [
   [0, [88, 122, 150, 90]],
@@ -107,6 +161,9 @@ const RAIN_COLORS = [
   [0.95, [190, 70, 54, 245]],
   [1, [160, 70, 120, 250]],
 ];
+
+/** Shared by every part; see `toCanvas` in shaders.js. */
+const CROP = new Cesium.Cartesian4(1, 1, 0, 0);
 
 function appearance(
   look,
@@ -130,6 +187,7 @@ function appearance(
     u_color: look.dark,
     u_far: look.far ?? 0,
     u_pixelRatio: 1,
+    u_crop: CROP,
   };
   result.look = look;
   return result;
@@ -278,6 +336,21 @@ function landPoints() {
   return points;
 }
 
+/** The shortest ways over the ground between the cities of `ROUTES`. */
+function routeLines() {
+  const placeOf = (name) => {
+    const [, lon, lat] = PLACES.find(([place]) => place === name);
+    return Cesium.Cartographic.fromDegrees(lon, lat);
+  };
+  return ROUTES.map(([from, to]) => {
+    const way = new Cesium.EllipsoidGeodesic(placeOf(from), placeOf(to));
+    return Array.from({ length: 49 }, (_, i) => {
+      const at = way.interpolateUsingFraction(i / 48);
+      return [at.longitude, at.latitude].map(Cesium.Math.toDegrees);
+    }).flat();
+  });
+}
+
 function cityPoints() {
   const points = [];
   for (let i = 0; i < data.cities.length; i += 3) {
@@ -398,9 +471,15 @@ export function createGlobe({
   theme,
   background,
   onPick,
+  onFrame,
 }) {
-  const viewer = createApplicationViewer({ container, creditContainer });
+  // Only the part of the square that shows: the rest would be drawn in vain.
+  const view = document.createElement('div');
+  view.className = 'globe-view';
+  container.append(view);
+  const viewer = createApplicationViewer({ container: view, creditContainer });
   const { scene, camera } = viewer;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   // God's Eye View's viewer starts with its realistic sky; this page is plain.
   scene.skyBox.show = false;
@@ -435,7 +514,7 @@ export function createGlobe({
   function reveal() {
     for (const [name, slot] of slots) {
       if (name in MARKERS || name === 'radar') slot.show = !menuOpen;
-      if (name === 'cities') slot.show = menuOpen;
+      if (name === 'cities' || name === 'routes') slot.show = menuOpen;
     }
   }
   function draw(name, layer) {
@@ -452,6 +531,7 @@ export function createGlobe({
   draw('land', picture(landPicture(), WHOLE_EARTH, LOOKS.land));
   draw('dots', dots(landPoints(), LOOKS.dots));
   draw('coast', lines(coastlines(), 0.9, LOOKS.coast));
+  draw('routes', lines(routeLines(), 0.8, LOOKS.routes));
   draw('cities', dots(cityPoints(), LOOKS.cities));
   reveal();
 
@@ -513,43 +593,83 @@ export function createGlobe({
     );
   }
 
-  const viewProjection = new Cesium.Matrix4();
+  // --- Where things are on the page ---
+  /** The globe's square, and the part of it the canvas covers: CSS pixels. */
+  const box = { left: 0, top: 0, size: 0, x: 0, y: 0, width: 0, height: 0 };
+  function measure() {
+    const square = container.getBoundingClientRect();
+    // With the menu open on phones the globe is pinned to the screen.
+    const pinned = getComputedStyle(container).position === 'fixed';
+    const { top, bottom } = pinned
+      ? { top: 0, bottom: innerHeight }
+      : container.parentElement.getBoundingClientRect();
+    const right = document.documentElement.clientWidth;
+    const edge = (value) =>
+      Math.round(Cesium.Math.clamp(value, 0, square.width));
+    const x = edge(-square.left);
+    const y = edge(top - square.top);
+    Object.assign(box, {
+      left: square.left,
+      top: square.top,
+      size: square.width,
+      x,
+      y,
+      width: Math.max(1, edge(right - square.left) - x),
+      height: Math.max(1, edge(bottom - square.top) - y),
+    });
+    Object.assign(view.style, {
+      left: `${box.x}px`,
+      top: `${box.y}px`,
+      width: `${box.width}px`,
+      height: `${box.height}px`,
+    });
+  }
+  const resized = new ResizeObserver(measure);
+  resized.observe(container);
+  resized.observe(container.parentElement);
+  addEventListener('resize', measure);
+  addEventListener('scroll', measure, { passive: true });
+
+  /** The camera: over a place, at a distance, its axes pointing in space. */
+  const eye = { distance: 1, sinLon: 0, cosLon: 1, sinLat: 0, cosLat: 1 };
+  const distanceForShare = RADIUS / Math.sin(Math.atan(share * HALF_VIEW));
+  /** Where a point shows in the globe's square, CSS pixels from its corner. */
+  function project(point, result) {
+    const { sinLon, cosLon, sinLat, cosLat } = eye;
+    const outward = point.x * cosLon + point.y * sinLon;
+    const right = point.y * cosLon - point.x * sinLon;
+    const up = point.z * cosLat - outward * sinLat;
+    // Toward the camera, from the Earth's center.
+    result.toward = outward * cosLat + point.z * sinLat;
+    const scale = box.size / 2 / HALF_VIEW / (eye.distance - result.toward);
+    result.x = box.size / 2 + right * scale;
+    result.y = box.size / 2 - up * scale;
+    return result;
+  }
+
   const point = new Cesium.Cartesian3();
-  const clip = new Cesium.Cartesian4();
-  /** The visible marker nearest a spot on the canvas, or null. */
+  const spot = { x: 0, y: 0, toward: 0 };
+  /** The visible marker nearest a spot in the square, or null. */
   function markerAt(x, y, maximum = CLICK_REACH) {
-    const { clientWidth, clientHeight } = scene.canvas;
-    Cesium.Matrix4.multiply(
-      camera.frustum.projectionMatrix,
-      camera.viewMatrix,
-      viewProjection,
-    );
-    const eye = camera.positionWC;
-    // Points nearer than the horizon are always in view.
-    const horizon = Math.sqrt(
-      Cesium.Cartesian3.magnitudeSquared(eye) - RADIUS * RADIUS,
-    );
     let best = null;
     let reach = maximum;
     for (const [name, set] of markers) {
       if (name === 'selected') continue;
       const age = ageOf(set);
+      // The rarer markers are easier to hit among thousands of flights.
+      const bonus = name === 'flights' || name === 'fires' ? 0 : 5;
       for (const record of set.records) {
-        positionNow(record, age, point);
-        Cesium.Cartesian4.fromElements(point.x, point.y, point.z, 1, clip);
-        Cesium.Matrix4.multiplyByVector(viewProjection, clip, clip);
-        const dx = ((clip.x / clip.w + 1) / 2) * clientWidth - x;
-        const dy = ((1 - clip.y / clip.w) / 2) * clientHeight - y;
-        // The rarer markers are easier to hit among thousands of flights.
-        const distance =
-          Math.hypot(dx, dy) - (name === 'flights' || name === 'fires' ? 0 : 5);
+        project(positionNow(record, age, point), spot);
+        const distance = Math.hypot(spot.x - x, spot.y - y) - bonus;
         if (distance >= reach) continue;
-        const away = Cesium.Cartesian3.distance(eye, point);
+        // Behind the Earth: past the horizon, and within its outline.
         const fromCenter = Math.hypot(
-          ((clip.x / clip.w) * clientWidth) / 2,
-          ((clip.y / clip.w) * clientHeight) / 2,
+          spot.x - box.size / 2,
+          spot.y - box.size / 2,
         );
-        if (away > horizon && fromCenter < (share * clientHeight) / 2) continue;
+        const horizon = (RADIUS * RADIUS) / eye.distance;
+        if (spot.toward < horizon && fromCenter < (share * box.size) / 2)
+          continue;
         best = { name, record, set };
         reach = distance;
       }
@@ -590,7 +710,8 @@ export function createGlobe({
     press = { x: event.clientX, y: event.clientY, dragging: false };
   });
   listen('pointermove', (event) => {
-    if (event.pointerType === 'mouse') hover = [event.offsetX, event.offsetY];
+    if (event.pointerType === 'mouse')
+      hover = [event.offsetX + box.x, event.offsetY + box.y];
     if (!press || !event.isPrimary) return;
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
@@ -603,7 +724,7 @@ export function createGlobe({
     press.x = event.clientX;
     press.y = event.clientY;
     // The ground in the middle of the globe keeps up with the finger.
-    const radius = (share * canvas.clientHeight) / 2;
+    const radius = (share * box.size) / 2;
     turned -= dx / radius / Math.max(Math.cos(latitude), 0.4);
     latitude = Cesium.Math.clamp(latitude + dy / radius, -MAX_TILT, MAX_TILT);
   });
@@ -618,31 +739,91 @@ export function createGlobe({
   listen('click', (event) => {
     if (menuOpen || press?.dragging) return;
     const reach = event.pointerType === 'touch' ? TAP_REACH : CLICK_REACH;
-    const found = markerAt(event.offsetX, event.offsetY, reach);
+    const found = markerAt(event.offsetX + box.x, event.offsetY + box.y, reach);
     select(found);
     onPick(found && { kind: found.name, ...found.record });
   });
   let hover = null;
   listen('pointerleave', () => (hover = null));
 
+  // --- Keeping it smooth ---
+  let quality = -1;
+  function setQuality(next) {
+    quality = next;
+    const { ratio, touchRatio, samples } = QUALITY[next];
+    const most = touch.matches ? touchRatio : ratio;
+    viewer.resolutionScale = Math.min(1, most / devicePixelRatio);
+    // Fine pixels need fewer samples each.
+    scene.msaaSamples = Math.min(devicePixelRatio, most) >= 1.5 ? 2 : samples;
+  }
+  setQuality(0);
+  const pace = { last: 0, frames: [], before: Infinity, done: false };
+  /** Lowers the quality while frames are slow and doing so helps. */
+  function watchPace(now) {
+    const took = now - pace.last;
+    pace.last = now;
+    // Not pauses: a hidden tab, a script loading.
+    if (pace.done || took > 400) return;
+    pace.frames.push(took);
+    if (pace.frames.length < FRAMES_PER_CHECK) return;
+    const typical = pace.frames.sort((a, b) => a - b)[FRAMES_PER_CHECK >> 1];
+    pace.frames = [];
+    // Screens faster than this gain nothing from a globe this slow.
+    if (typical < 11) viewer.targetFrameRate = 75;
+    if (typical > pace.before * 0.92) {
+      // The last step did not help: something else sets the pace.
+      setQuality(quality - 1);
+      pace.done = true;
+    } else if (typical > SLOW_FRAME && quality < QUALITY.length - 1) {
+      pace.before = typical;
+      setQuality(quality + 1);
+    } else pace.before = Infinity;
+  }
+  // Scrolled out of sight, it rests.
+  new IntersectionObserver(([entry]) => {
+    viewer.useDefaultRenderLoop = entry.isIntersecting;
+  }).observe(container);
+
+  measure();
   const start = performance.now();
   scene.preUpdate.addEventListener(() => {
+    const now = performance.now();
+    watchPace(now);
     // Moving the camera east carries the surface right to left.
-    const turns = (performance.now() - start) / 1000 / SECONDS_PER_TURN;
+    const turns = reducedMotion.matches
+      ? 0
+      : (now - start) / 1000 / SECONDS_PER_TURN;
     const longitude =
       START_LONGITUDE + (turns % 1) * Cesium.Math.TWO_PI + turned;
 
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    const angle = Math.atan(share * Math.tan(camera.frustum.fovy / 2));
-    placeCamera(camera, longitude, latitude, RADIUS / Math.sin(angle));
+    placeCamera(camera, longitude, latitude, distanceForShare);
+    Object.assign(eye, {
+      distance: distanceForShare,
+      sinLon: Math.sin(longitude),
+      cosLon: Math.cos(longitude),
+      sinLat: Math.sin(latitude),
+      cosLat: Math.cos(latitude),
+    });
+    const halfHeight = Math.tan(camera.frustum.fovy / 2) / HALF_VIEW;
+    const halfWidth = halfHeight * camera.frustum.aspectRatio;
+    CROP.x = (halfWidth * box.size) / box.width;
+    CROP.y = (halfHeight * box.size) / box.height;
+    CROP.z = (box.size - 2 * box.x) / box.width - 1;
+    CROP.w = 1 - (box.size - 2 * box.y) / box.height;
 
     const pixelRatio = scene.drawingBufferWidth / clientWidth;
     for (const [name, layer] of drawn) {
       const { uniforms } = layer.appearance;
-      uniforms.u_pixelRatio = pixelRatio;
+      // City lights shrink with a phone's smaller Earth.
+      uniforms.u_pixelRatio =
+        name === 'cities'
+          ? pixelRatio * Cesium.Math.clamp(box.size / 1000, 0.55, 1)
+          : pixelRatio;
       if (name in MARKERS) uniforms.u_age = ageOf(markers.get(name));
     }
+    if (menuOpen) onFrame(now);
     if (hover && !press?.dragging) {
       canvas.style.cursor = menuOpen
         ? 'default'
@@ -661,7 +842,36 @@ export function createGlobe({
     setMenuOpen(open) {
       menuOpen = open;
       reveal();
+      measure();
     },
+    /**
+     * A place on the ground: where it is on the screen, and how many seconds
+     * until the turning Earth carries it to its edge (`Infinity` at rest).
+     * `edge` is 0 at the Earth's outline and grows toward its middle.
+     */
+    locate(ground, margin = 0) {
+      const { x, y, toward } = project(ground, spot);
+      const horizon = RADIUS / eye.distance;
+      const outward = ground.x * eye.cosLon + ground.y * eye.sinLon;
+      const east = ground.y * eye.cosLon - ground.x * eye.sinLon;
+      const across = Math.hypot(outward, east) * eye.cosLat;
+      const limit =
+        ((horizon + margin) * RADIUS - ground.z * eye.sinLat) / across;
+      const left =
+        Math.atan2(east, outward) + Math.acos(Cesium.Math.clamp(limit, -1, 1));
+      return {
+        x: box.left + x,
+        y: box.top + y,
+        edge: toward / RADIUS - horizon,
+        seconds: reducedMotion.matches
+          ? Infinity
+          : (left / Cesium.Math.TWO_PI) * SECONDS_PER_TURN,
+      };
+    },
+    places: PLACES.map(([name, lon, lat]) => ({
+      name,
+      ground: Cesium.Cartesian3.fromDegrees(lon, lat),
+    })),
     /** @param {{image: HTMLImageElement, bounds: object}|null} radar */
     setRadar(radar) {
       if (!radar) return draw('radar', null);

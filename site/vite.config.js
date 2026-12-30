@@ -27,20 +27,26 @@ function localFunctions() {
   };
 }
 
-/** Cesium only on the home page, and without holding up its text. */
+/**
+ * Cesium only on the home page, fetched early but started by main.js, so that
+ * the page's text and buttons never wait for it.
+ */
+const withoutWidgets = (html) =>
+  html.replace(/\s*<link rel="stylesheet" href="[^"]*widgets\.css">/, '');
 const cesiumOnHomeOnly = {
   name: 'cesium-on-home-only',
   transformIndexHtml: {
     order: 'post',
     handler: (html, { path: page }) =>
       page === '/index.html'
-        ? html.replace(
-            /<script src="([^"]*Cesium\.js)">/,
-            '<script defer src="$1">',
+        ? withoutWidgets(html).replace(
+            /<script src="([^"]*Cesium\.js)"><\/script>/,
+            '<link rel="preload" as="script" fetchpriority="low" href="$1">',
           )
-        : html
-            .replace(/\s*<script src="[^"]*Cesium\.js"><\/script>/, '')
-            .replace(/\s*<link rel="stylesheet" href="[^"]*widgets\.css">/, ''),
+        : withoutWidgets(html).replace(
+            /\s*<script src="[^"]*Cesium\.js"><\/script>/,
+            '',
+          ),
   },
 };
 

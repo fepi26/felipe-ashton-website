@@ -1,4 +1,5 @@
 /** The parts every page shares: the theme switch, the credits and the menu. */
+import { createMenuLines } from './menuLines.js';
 import { tap, wakeSound } from './sounds.js';
 
 const icon = (paths) =>
@@ -38,8 +39,6 @@ const menu = document.createElement('div');
 menu.id = 'menu';
 menu.inert = true;
 menu.innerHTML = `
-  <canvas class="stars" aria-hidden="true"></canvas>
-  <div class="comet" aria-hidden="true"></div>
   <button type="button" class="icon-button close" aria-label="Close menu">${CLOSE_ICON}</button>
   <nav aria-label="Pages"><ol>${PAGES.map(
     ([label, url], i) =>
@@ -86,30 +85,8 @@ const footer = document.querySelector('footer');
 const menuListeners = [];
 export const onMenu = (listener) => menuListeners.push(listener);
 export const isMenuOpen = () => !menu.inert;
-
-function drawStars() {
-  const canvas = menu.querySelector('.stars');
-  const ratio = Math.min(devicePixelRatio, 2);
-  canvas.width = menu.clientWidth * ratio;
-  canvas.height = menu.clientHeight * ratio;
-  const context = canvas.getContext('2d');
-  // The same sky every time.
-  let seed = 7;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const count = Math.round((menu.clientWidth * menu.clientHeight) / 2600);
-  for (let i = 0; i < count; i += 1) {
-    context.fillStyle = `rgba(214, 236, 250, ${0.15 + 0.75 * random() ** 2})`;
-    context.beginPath();
-    context.arc(
-      random() * canvas.width,
-      random() * canvas.height,
-      (0.4 + 0.8 * random() ** 3) * ratio,
-      0,
-      7,
-    );
-    context.fill();
-  }
-}
+/** The lines from the pages' names to cities; the home page gives the globe. */
+export const menuLines = createMenuLines([...menu.querySelectorAll('a')]);
 
 function setMenu(open) {
   if (open === isMenuOpen()) return;
@@ -118,7 +95,7 @@ function setMenu(open) {
   if (footer) footer.inert = open;
   root.classList.toggle('menu-open', open);
   openButton.ariaExpanded = String(open);
-  if (open) drawStars();
+  menuLines.setOpen(open);
   for (const listener of menuListeners) listener(open);
   (open ? closeButton : openButton).focus({ preventScroll: true });
 }
@@ -141,4 +118,3 @@ menu.querySelector('ol').addEventListener('click', (event) => {
 addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setMenu(false);
 });
-addEventListener('resize', () => isMenuOpen() && drawStars());

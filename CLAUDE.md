@@ -112,8 +112,15 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
 - Sidebar: 01 Start, 02 Projects, 03 Writing, and a close button. Escape also closes.
   Names turn italic under the mouse and make a short tap sound when pressed, with a buzz on
   phones that allow it.
-- Left half of the screen (three quarters on phones) turns to night with stars and a comet.
-- On Home, city lights show on the Earth, which keeps spinning.
+- It covers the left half of the screen (all of it on phones, where the globe sits over its
+  right side), in the page's own color and cloth. No stars or comet: I dropped the space idea.
+- On Home a line runs from each name to a city on the globe. It follows the city, lets go just
+  before the Earth's edge, pulls back and draws out to a new city farther right, with a small
+  pulse. Only one line changes at a time, and never to a city out of sight. With none in view
+  it rests as a short stub, as it always does on pages without a globe.
+- Under the mouse a line brightens and keeps following. With reduced motion the globe and the
+  lines stay still.
+- On Home, city lights and thin arcs between cities show on the Earth, which keeps spinning.
 - News markers, cards, my name block and all globe clicks are off.
 - Closing restores everything. Opening and closing quickly must not break it.
 
@@ -147,6 +154,11 @@ PDF addresses are set in `site/src/works.js`.
 - `FIRMS_MAP_KEY` is required for fires. `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET`
   are optional; when OpenSky does not answer, flights come from adsb.lol for busy regions.
 - Do not deploy the development server.
+
+### Speed
+- Home's text and buttons load first (`main.js`); the globe follows (`home.js`).
+- The canvas covers only the part of the globe on the screen, and draws fewer pixels on
+  computers that cannot keep up. It stops when scrolled out of sight.
 
 ## 9. Status
 Every page, the menu, the live layers and the phone layout are built. Still to do:
