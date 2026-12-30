@@ -4,7 +4,6 @@ author: "Felipe Ashton"
 date: 2026-03-16
 slug: environmental-regulation-innovation
 excerpt: "Some forms of environmental regulation may unintentionally slow technological innovation, reduce startup viability, distort market incentives, and shift emissions abroad."
-draft: true
 ---
 
 ## Moore’s Law and the slowdown

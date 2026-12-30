@@ -52,6 +52,8 @@ aircraft, satellite, camera and label markers look. Not its dark page style or l
 
 ## 6. Look and feel
 Warm near-black woven cloth and off-white text. Links, tags and the menu are holographic blue.
+The tab icon is my ringed planet with no background: `site/public/favicon.ico` (small sizes, with
+a thin gray edge so the globe shows on light tabs) and `favicon.png`.
 - **Themes:** dark by default. The sun button switches to a light version on warm paper.
 - **Earth:** a quiet charcoal hologram in the colors of my screenshot: dark sea, slightly
   lighter land with faint dots, fine grey coastlines, faint far-side coastlines, thin grid,

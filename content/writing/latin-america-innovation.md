@@ -1,6 +1,7 @@
 ---
 title: "Latin America, Andean Governments and the Need for Innovation"
 author: "Felipe Ashton"
+date: 2026-11-16
 slug: latin-america-innovation
 ---
 
