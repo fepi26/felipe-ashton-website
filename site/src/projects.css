@@ -1,18 +1,36 @@
-/* The Projects page: always white and ice blue, whatever the site's theme. */
+/* The Projects page: deep night blue when dark, white and ice blue when light. */
 
 .gallery {
   --card: min(540px, 80vw);
   --gap: clamp(18px, 6vw, 90px);
-  --edge: #cfe6f5;
+  --edge: #24465c;
+  --face: #0f1a23;
+  --lit: 30 54 71;
+  --lean: 24 44 59;
+  --shade: rgb(0 0 0 / 55%);
+  --title: #f3f9fd;
+  --dot: #7cc8f5;
 
-  color: #33424d;
-  background: linear-gradient(#fff, #f1f8fd) fixed;
+  color: #b7c7d2;
+  background: linear-gradient(#070c11, #0b151d) fixed;
   font-family: Inter, system-ui, sans-serif;
 }
 
-/* No cloth here, and no dark version to switch to. */
-.gallery::after,
-.gallery #theme {
+:root[data-theme='light'] .gallery {
+  --edge: #cfe6f5;
+  --face: #fff;
+  --lit: 255 255 255;
+  --lean: 222 240 251;
+  --shade: rgb(35 80 110 / 14%);
+  --title: #0b1822;
+  --dot: #5fb2dd;
+
+  color: #33424d;
+  background: linear-gradient(#fff, #f1f8fd) fixed;
+}
+
+/* No cloth here. */
+.gallery::after {
   display: none;
 }
 
@@ -30,7 +48,7 @@
   top: 24px;
   left: clamp(24px, 4.3vw, 80px);
   display: grid;
-  color: #0b1822;
+  color: var(--title);
   font:
     500 clamp(32px, 3.4vw, 44px) / 1.2 Newsreader,
     Georgia,
@@ -133,17 +151,17 @@
   background:
     radial-gradient(
       circle at calc(50% + var(--x) * 50%) calc(50% + var(--y) * 50%),
-      rgb(255 255 255 / calc(var(--press) * 100%)),
+      rgb(var(--lit) / calc(var(--press) * 100%)),
       transparent 60%
     ),
     linear-gradient(
-      rgb(222 240 251 / calc(var(--press) * 60%)),
-      rgb(222 240 251 / calc(var(--press) * 60%))
+      rgb(var(--lean) / calc(var(--press) * 60%)),
+      rgb(var(--lean) / calc(var(--press) * 60%))
     ),
-    #fff;
+    var(--face);
   box-shadow:
     calc(var(--x) * -16px) calc(12px + var(--y) * -14px) 34px
-      color-mix(in srgb, var(--glow) 25%, rgb(35 80 110 / 14%)),
+      color-mix(in srgb, var(--glow) 25%, var(--shade)),
     0 1px 3px rgb(35 80 110 / 8%);
 }
 
@@ -214,7 +232,7 @@ a.picture {
 
 .card h2 {
   margin: 18px 6px 0;
-  color: #0b1822;
+  color: var(--title);
   font:
     500 25px/1.2 Newsreader,
     Georgia,
@@ -252,13 +270,13 @@ a.picture {
   width: 11px;
   height: 11px;
   overflow: hidden;
-  border: 1.5px solid #5fb2dd;
+  border: 1.5px solid var(--dot);
   border-radius: 50%;
 }
 
 .dot span::before {
   content: '';
-  background: #5fb2dd;
+  background: var(--dot);
   transform: scaleX(var(--fill, 0));
   transform-origin: left;
 }
