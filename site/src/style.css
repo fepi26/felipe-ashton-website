@@ -579,6 +579,60 @@ footer p {
   fill: var(--blue);
 }
 
+/* On to another page: the menu closes, the screen goes into the Earth, and a
+   veil in the next page's color and cloth closes over it. */
+.leaving #menu {
+  transform: translateX(-100%);
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  visibility: hidden;
+  opacity: 0;
+  background: #221f1a;
+}
+
+.veil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--weave);
+  background-image: var(--cloth);
+}
+
+:root[data-theme='light'] .veil {
+  background: #f1ede4;
+}
+
+.veil[data-to='/projects/'] {
+  background: linear-gradient(#192229, #1b2831);
+}
+
+:root[data-theme='light'] .veil[data-to='/projects/'] {
+  background: linear-gradient(#fff, #f1f8fd);
+}
+
+.leaving .veil {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity calc(var(--leave) * 0.42) calc(var(--leave) * 0.52)
+    ease-in-out;
+}
+
+.arriving main,
+.arriving footer,
+.arriving .controls {
+  animation: arrive 0.6s ease-out backwards;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
 .menu-open .intro,
 .menu-open #card,
 .menu-open footer {
@@ -872,6 +926,11 @@ footer p {
     transition: none;
   }
 
+  .leaving #menu {
+    z-index: 8;
+    background: none;
+  }
+
   .menu-open #globe {
     position: fixed;
     top: 50%;
@@ -898,6 +957,9 @@ footer p {
     transition: none;
   }
 
+  .arriving main,
+  .arriving footer,
+  .arriving .controls,
   .open-book[open] .leaf.left {
     animation: none;
   }

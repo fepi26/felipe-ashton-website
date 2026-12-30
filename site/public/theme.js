@@ -5,3 +5,12 @@ try {
 } catch {
   // Storage is blocked: stay with the default.
 }
+// Coming from the menu, the page fades in; see shell.js.
+try {
+  if (sessionStorage.getItem('arriving')) {
+    sessionStorage.removeItem('arriving');
+    document.documentElement.classList.add('arriving');
+  }
+} catch {
+  // Storage is blocked: the page simply appears.
+}

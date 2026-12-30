@@ -13,6 +13,8 @@ const PAUSE_MS = 350;
 const PULSE_MS = 900;
 /** The menu slides in before the first line moves. */
 const OPENING_MS = 420;
+/** A chosen page's line slips into its city while the others fade. */
+const LEAVING_MS = 620;
 /** Where a line lets go: a sliver short of the Earth's edge. */
 const RELEASE_EDGE = 0.2;
 /** A new city must stay in view this many seconds. */
@@ -50,7 +52,9 @@ export function createMenuLines(links) {
       x: 0,
       y: 0,
       stub: 0,
-      // 'rest', 'reach', 'hold' or 'release', and since when.
+      from: 0,
+      // 'rest', 'reach', 'hold' or 'release', and since when; once a page is
+      // chosen, 'leave' for its line and 'fade' for the others.
       state: 'rest',
       since: 0,
       city: null,
@@ -69,6 +73,8 @@ export function createMenuLines(links) {
 
   let globe = null;
   let open = false;
+  /** Once a page is chosen. */
+  let leaving = false;
   /** No line may start a change before this time. */
   let freeAt = 0;
   let nextLook = 0;
@@ -87,8 +93,11 @@ export function createMenuLines(links) {
   }
 
   // --- Drawing ---
-  /** Draws `share` of the way to the line's city, or its stub at rest. */
-  function draw(line, share, strength) {
+  /**
+   * Draws `share` of the way to the line's city, or its stub at rest, without
+   * the first `gone` of it.
+   */
+  function draw(line, share, strength, gone = 0) {
     const { x, y, at, stub } = line;
     let d = `M${x} ${y}h${stub}`;
     let shown = 1;
@@ -100,12 +109,17 @@ export function createMenuLines(links) {
     }
     for (const path of [line.glow, line.path]) {
       path.setAttribute('d', d);
-      path.setAttribute('stroke-dasharray', `${shown.toFixed(4)} 2`);
+      const length = Math.max(0, shown - gone);
+      path.setAttribute('stroke-dasharray', `${length.toFixed(4)} 2`);
+      path.setAttribute('stroke-dashoffset', (-gone).toFixed(4));
     }
     line.group.style.opacity = strength.toFixed(3);
-    line.start.setAttribute('cx', x);
-    line.start.setAttribute('cy', y);
-    const landed = Boolean(at) && line.state === 'hold';
+    const tail = gone
+      ? line.path.getPointAtLength(gone * line.path.getTotalLength())
+      : line;
+    line.start.setAttribute('cx', tail.x);
+    line.start.setAttribute('cy', tail.y);
+    const landed = Boolean(at) && ['hold', 'leave'].includes(line.state);
     line.end.setAttribute('r', landed ? 4 : 0);
     if (!landed) line.pulse.setAttribute('r', 0);
     if (at)
@@ -133,6 +147,14 @@ export function createMenuLines(links) {
         beating ? 4 + 14 * (1 - (1 - beat) ** 2) : 0,
       );
       line.pulse.style.opacity = beating ? 0.7 * (1 - beat) : 0;
+    } else if (line.state === 'leave') {
+      const left = clamp(passed / LEAVING_MS, 0, 1);
+      // It reaches the city first if it had not, and is gone at the end.
+      const share = line.from + (1 - line.from) * Math.min(1, left * 2);
+      draw(line, share, clamp((1 - left) * 5, 0, 1), ease(left));
+    } else if (line.state === 'fade') {
+      const left = clamp(passed / RELEASE_MS, 0, 1);
+      draw(line, line.from * (1 - ease(left)), RESTING * (1 - left));
     } else draw(line, 0, RESTING);
   }
 
@@ -170,6 +192,17 @@ export function createMenuLines(links) {
     return best;
   }
 
+  /** The city nearest the Earth's middle, when no line has one. */
+  function nearest() {
+    let best = null;
+    let most = -Infinity;
+    for (const city of globe.places) {
+      const { edge } = globe.locate(city.ground);
+      if (edge > most) [best, most] = [city, edge];
+    }
+    return best;
+  }
+
   function reach(line, now) {
     const found = choose(line);
     if (!found) return false;
@@ -185,6 +218,7 @@ export function createMenuLines(links) {
     for (const line of lines) {
       if (!line.city) continue;
       line.at = globe.locate(line.city.ground, RELEASE_EDGE);
+      if (leaving) continue;
       const passed = now - line.since;
       // Out of sight, after a pause for instance: let go at once.
       if (line.at.edge < 0.015) set(line, 'rest', now);
@@ -195,11 +229,13 @@ export function createMenuLines(links) {
         reach(line, now);
       }
     }
-    if (reducedMotion.matches) {
+    if (leaving) {
+      // Nothing more to choose.
+    } else if (reducedMotion.matches) {
       for (const line of lines)
         if (!line.city && reach(line, now)) set(line, 'hold', now);
     } else if (now >= freeAt && now >= nextLook) {
-      const leaving = lines
+      const parting = lines
         .filter(
           (line) =>
             line.state === 'hold' &&
@@ -208,8 +244,8 @@ export function createMenuLines(links) {
               line.at.y > innerHeight - 8),
         )
         .sort((a, b) => a.at.edge - b.at.edge)[0];
-      if (leaving) {
-        set(leaving, 'release', now);
+      if (parting) {
+        set(parting, 'release', now);
         freeAt = now + RELEASE_MS + PAUSE_MS;
       } else if (
         !lines.some((line) => line.state === 'rest' && reach(line, now))
@@ -230,6 +266,7 @@ export function createMenuLines(links) {
   return {
     setOpen(next) {
       open = next;
+      leaving = false;
       const now = performance.now();
       if (!open) return;
       for (const line of lines) set(line, 'rest', now);
@@ -242,5 +279,35 @@ export function createMenuLines(links) {
       globe = next;
     },
     frame,
+    /**
+     * A page was chosen: its line slips into its city, the others fade.
+     * @returns {object|null} The city's place on the ground, for the globe.
+     */
+    leave(index) {
+      const now = performance.now();
+      const chosen = lines[index];
+      leaving = true;
+      for (const line of lines) {
+        const passed = now - line.since;
+        // How much of it was drawn at this moment.
+        line.from =
+          { hold: 1, reach: ease(clamp(passed / REACH_MS, 0, 1)) }[
+            line.state
+          ] ?? 0;
+        if (line === chosen && globe && !line.city) {
+          const found = choose(line);
+          if (found) Object.assign(line, { city: found.city, at: found.at });
+        }
+        set(line, line === chosen && line.city ? 'leave' : 'fade', now);
+      }
+      if (globe) return (chosen.city ?? nearest())?.ground ?? null;
+      // No globe to draw frames here.
+      const tick = (time) => {
+        for (const line of lines) drawAt(line, time);
+        if (leaving && time - now < RELEASE_MS) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      return null;
+    },
   };
 }

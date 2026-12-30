@@ -44,7 +44,11 @@ menu.innerHTML = `
     ([label, url], i) =>
       `<li><a href="${url}"${here === url ? ' aria-current="page"' : ''}><span>0${i + 1}</span>${label}</a></li>`,
   ).join('')}</ol></nav>`;
+/** Closes over the old page in the new one's own color and cloth. */
+const veil = document.createElement('div');
+veil.className = 'veil';
 document.body.prepend(header, menu);
+document.body.append(veil);
 
 const cesiumCredits = document.querySelector('#cesium-credits');
 if (cesiumCredits) {
@@ -96,7 +100,7 @@ function setMenu(open) {
   root.classList.toggle('menu-open', open);
   openButton.ariaExpanded = String(open);
   menuLines.setOpen(open);
-  for (const listener of menuListeners) listener(open);
+  for (const listener of [...menuListeners]) listener(open);
   (open ? closeButton : openButton).focus({ preventScroll: true });
 }
 openButton.addEventListener('click', () => {
@@ -104,8 +108,63 @@ openButton.addEventListener('click', () => {
   setMenu(!isMenuOpen());
 });
 closeButton.addEventListener('click', () => setMenu(false));
+
+// --- On to another page ------------------------------------------------------------
+
 /** Long enough to hear the tap before the page changes. */
 const TAP_MS = 130;
+/** The menu closing and the veil; with a globe, the way into the Earth. */
+const FADE_MS = 520;
+const DIVE_MS = 1250;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let diveInto = null;
+/** @param {(ground: object, duration: number) => void} handler */
+export const onDive = (handler) => (diveInto = handler);
+
+function leaveFor(page) {
+  if (root.classList.contains('leaving')) return;
+  if (reducedMotion.matches) {
+    setTimeout(() => location.assign(page.href), TAP_MS);
+    return;
+  }
+  const ground = menuLines.leave([...menu.querySelectorAll('a')].indexOf(page));
+  const duration = ground && diveInto ? DIVE_MS : FADE_MS;
+  if (ground) diveInto?.(ground, duration);
+  menu.inert = true;
+  header.inert = true;
+  veil.dataset.to = new URL(page.href).pathname;
+  root.style.setProperty('--leave', `${duration}ms`);
+  root.classList.add('leaving');
+  setTimeout(() => {
+    try {
+      // The next page fades in instead of appearing; see theme.js.
+      sessionStorage.setItem('arriving', '1');
+    } catch {
+      // Storage is blocked: it simply appears.
+    }
+    location.assign(page.href);
+  }, duration);
+}
+// Back again to a page the browser had kept: as if its menu had closed.
+addEventListener('pageshow', (event) => {
+  if (!event.persisted || !root.classList.contains('leaving')) return;
+  root.classList.remove('leaving');
+  header.inert = false;
+  menu.inert = false;
+  setMenu(false);
+});
+// The pages are fetched as the menu opens, so that none keeps the visitor waiting.
+menuListeners.push(function prefetch(open) {
+  if (!open) return;
+  menuListeners.splice(menuListeners.indexOf(prefetch), 1);
+  for (const [, url] of PAGES) {
+    if (url === here) continue;
+    const hint = document.createElement('link');
+    hint.rel = 'prefetch';
+    hint.href = url;
+    document.head.append(hint);
+  }
+});
 menu.querySelector('ol').addEventListener('click', (event) => {
   const page = event.target.closest('a');
   if (!page) return;
@@ -113,7 +172,9 @@ menu.querySelector('ol').addEventListener('click', (event) => {
   // Opening it in a new tab leaves this page, and its sound, alone.
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  setTimeout(() => location.assign(page.href), TAP_MS);
+  // Already there.
+  if (page.hasAttribute('aria-current')) setMenu(false);
+  else leaveFor(page);
 });
 addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setMenu(false);

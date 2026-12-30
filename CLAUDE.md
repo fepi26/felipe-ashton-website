@@ -101,6 +101,8 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
   globe.
 - The globe can be turned by hand, with a mouse or a finger, while it keeps spinning. On
   phones, up and down still scrolls the page. Markers are larger and easier to tap there.
+- A news dot grows under the mouse. Clicked, it stays larger with a ring around it and the
+  other news dots dim, until the card closes.
 - Clicking news, on the globe or its link in the card, makes a soft ping. Clicking a
   satellite makes two faint beeps, a flight one soft seat-belt-sign chime. Both stay quieter
   than the ping.
@@ -118,6 +120,10 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
   before the Earth's edge, pulls back and draws out to a new city farther right, with a small
   pulse. Only one line changes at a time, and never to a city out of sight. With none in view
   it rests as a short stub, as it always does on pages without a globe.
+- Choosing a page closes the menu, its line slips into its city, the screen zooms gently into
+  the Earth there, and the new page fades in: about 1.3 seconds in all. Pages without a globe
+  only fade. Choosing the page one is on just closes the menu. With reduced motion pages
+  open plainly. Keep all of this subtle.
 - Under the mouse a line brightens and keeps following. With reduced motion the globe and the
   lines stay still.
 - On Home, city lights and thin arcs between cities show on the Earth, which keeps spinning.

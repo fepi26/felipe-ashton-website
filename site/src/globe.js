@@ -58,6 +58,14 @@ const LOOKS = {
 };
 const BODY = { dark: rgba('#191713', 0.96), light: rgba('#e9e3d7', 0.9) };
 
+const NEWS = {
+  dark: rgba('#f2c94c', 1),
+  light: rgba('#c98a00', 1),
+  size: 7.5,
+  touch: 10,
+  shape: 'dot',
+};
+
 /** Sizes are CSS pixels across, `touch` where fingers do the clicking. */
 const MARKERS = {
   fires: {
@@ -81,13 +89,11 @@ const MARKERS = {
     touch: 17,
     shape: 'satellite',
   },
-  news: {
-    dark: rgba('#f2c94c', 1),
-    light: rgba('#c98a00', 1),
-    size: 7.5,
-    touch: 10,
-    shape: 'dot',
-  },
+  news: NEWS,
+  // News dots drawn again, larger: under the mouse, just left, and clicked.
+  left: NEWS,
+  hovered: NEWS,
+  picked: { ...NEWS, dark: rgba('#ffdc73', 1), light: rgba('#b87a00', 1) },
   selected: {
     dark: rgba('#ffffff', 1),
     light: rgba('#0b1822', 1),
@@ -96,6 +102,22 @@ const MARKERS = {
     shape: 'ring',
   },
 };
+const EXTRAS = ['left', 'hovered', 'picked', 'selected'];
+/** How much larger a news dot grows, and how many milliseconds it takes. */
+const SWELL = { left: 0.8, hovered: 0.8, picked: 1.1 };
+const SWELL_MS = 220;
+/** What is left of the other news dots' strength while one is clicked. */
+const DIMMED = 0.4;
+/** How often the dot under a still mouse is looked up, in milliseconds. */
+const HOVER_EVERY = 120;
+/** The Earth soon carries a grown dot off: it stays grown this close, in pixels. */
+const HOVER_KEEP = 28;
+
+/** Into the Earth, on the way to another page. */
+const DIVE_ZOOM = 3.4;
+/** How far the Earth turns its clicked city toward the viewer, 0 to 1. */
+const DIVE_TURN = 0.55;
+
 /** How close a click or a tap must land, in CSS pixels. */
 const CLICK_REACH = 14;
 const TAP_REACH = 26;
@@ -596,6 +618,8 @@ export function createGlobe({
   // --- Where things are on the page ---
   /** The globe's square, and the part of it the canvas covers: CSS pixels. */
   const box = { left: 0, top: 0, size: 0, x: 0, y: 0, width: 0, height: 0 };
+  /** The way into the Earth, once a page is chosen: `at` runs 0 to 1. */
+  let dive = null;
   function measure() {
     const square = container.getBoundingClientRect();
     // With the menu open on phones the globe is pinned to the screen.
@@ -604,10 +628,12 @@ export function createGlobe({
       ? { top: 0, bottom: innerHeight }
       : container.parentElement.getBoundingClientRect();
     const right = document.documentElement.clientWidth;
-    const edge = (value) =>
-      Math.round(Cesium.Math.clamp(value, 0, square.width));
+    // Zoomed in, the Earth fills the screen, past its own square.
+    const edge = dive
+      ? (value) => value
+      : (value) => Math.round(Cesium.Math.clamp(value, 0, square.width));
     const x = edge(-square.left);
-    const y = edge(top - square.top);
+    const y = edge((dive ? 0 : top) - square.top);
     Object.assign(box, {
       left: square.left,
       top: square.top,
@@ -615,7 +641,7 @@ export function createGlobe({
       x,
       y,
       width: Math.max(1, edge(right - square.left) - x),
-      height: Math.max(1, edge(bottom - square.top) - y),
+      height: Math.max(1, edge((dive ? innerHeight : bottom) - square.top) - y),
     });
     Object.assign(view.style, {
       left: `${box.x}px`,
@@ -633,6 +659,8 @@ export function createGlobe({
   /** The camera: over a place, at a distance, its axes pointing in space. */
   const eye = { distance: 1, sinLon: 0, cosLon: 1, sinLat: 0, cosLat: 1 };
   const distanceForShare = RADIUS / Math.sin(Math.atan(share * HALF_VIEW));
+  /** Enlarges the picture: a spot `p` in the square goes to `p * zoom + x`. */
+  const lens = { zoom: 1, x: 0, y: 0 };
   /** Where a point shows in the globe's square, CSS pixels from its corner. */
   function project(point, result) {
     const { sinLon, cosLon, sinLat, cosLat } = eye;
@@ -642,8 +670,8 @@ export function createGlobe({
     // Toward the camera, from the Earth's center.
     result.toward = outward * cosLat + point.z * sinLat;
     const scale = box.size / 2 / HALF_VIEW / (eye.distance - result.toward);
-    result.x = box.size / 2 + right * scale;
-    result.y = box.size / 2 - up * scale;
+    result.x = (box.size / 2 + right * scale) * lens.zoom + lens.x;
+    result.y = (box.size / 2 - up * scale) * lens.zoom + lens.y;
     return result;
   }
 
@@ -654,7 +682,7 @@ export function createGlobe({
     let best = null;
     let reach = maximum;
     for (const [name, set] of markers) {
-      if (name === 'selected') continue;
+      if (EXTRAS.includes(name)) continue;
       const age = ageOf(set);
       // The rarer markers are easier to hit among thousands of flights.
       const bonus = name === 'flights' || name === 'fires' ? 0 : 5;
@@ -680,6 +708,64 @@ export function createGlobe({
   function select(found) {
     setMarkers('selected', found ? [found.record] : []);
     if (found) markers.get('selected').at = found.set.at;
+    swell('picked', found?.name === 'news' ? found.record : null);
+  }
+
+  // --- News dots that grow ---
+  /** Each one's dot, how far grown (0 to 1), and whether it is growing. */
+  const swells = new Map(
+    Object.keys(SWELL).map((name) => [
+      name,
+      { record: null, amount: 0, grow: false },
+    ]),
+  );
+  /** Grow a dot, or with null let the one there shrink away. */
+  function swell(name, record, amount = 0) {
+    const state = swells.get(name);
+    state.grow = Boolean(record) && name !== 'left';
+    if (!record || record === state.record) return;
+    Object.assign(state, { record, amount });
+    setMarkers(name, [record]);
+  }
+  function hoverNews(record) {
+    const { record: last, amount } = swells.get('hovered');
+    if (record && last && record !== last) swell('left', last, amount);
+    swell('hovered', record);
+  }
+  /** The marker under the mouse, or the grown dot that just slipped from it. */
+  function underMouse(x, y, reach) {
+    const found = markerAt(x, y, reach);
+    const { record, grow } = swells.get('hovered');
+    if (found || !grow) return found;
+    project(positionNow(record, 0, point), spot);
+    return Math.hypot(spot.x - x, spot.y - y) < HOVER_KEEP
+      ? { name: 'news', record, set: markers.get('news') }
+      : null;
+  }
+  function growDots(elapsed) {
+    const step = reducedMotion.matches ? 1 : elapsed / SWELL_MS;
+    for (const [name, state] of swells) {
+      if (!state.record) continue;
+      state.amount = Cesium.Math.clamp(
+        state.amount + (state.grow ? step : -step),
+        0,
+        1,
+      );
+      if (!state.grow && !state.amount) {
+        state.record = null;
+        setMarkers(name, []);
+        continue;
+      }
+      const look = MARKERS[name];
+      const eased = state.amount * state.amount * (3 - 2 * state.amount);
+      drawn.get(name).appearance.uniforms.u_size =
+        (touch.matches ? look.touch : look.size) * (1 + SWELL[name] * eased);
+    }
+    const news = drawn.get('news')?.appearance.uniforms;
+    if (news) {
+      const { amount } = swells.get('picked');
+      news.u_color = NEWS[theme].withAlpha(1 - (1 - DIMMED) * amount);
+    }
   }
 
   const { canvas } = scene;
@@ -739,12 +825,21 @@ export function createGlobe({
   listen('click', (event) => {
     if (menuOpen || press?.dragging) return;
     const reach = event.pointerType === 'touch' ? TAP_REACH : CLICK_REACH;
-    const found = markerAt(event.offsetX + box.x, event.offsetY + box.y, reach);
+    const found = underMouse(
+      event.offsetX + box.x,
+      event.offsetY + box.y,
+      reach,
+    );
     select(found);
     onPick(found && { kind: found.name, ...found.record });
   });
+  /** Where the mouse is over the globe, and when that was last looked up. */
   let hover = null;
-  listen('pointerleave', () => (hover = null));
+  let hoverAt = 0;
+  listen('pointerleave', () => {
+    hover = null;
+    hoverNews(null);
+  });
 
   // --- Keeping it smooth ---
   let quality = -1;
@@ -763,7 +858,7 @@ export function createGlobe({
     const took = now - pace.last;
     pace.last = now;
     // Not pauses: a hidden tab, a script loading.
-    if (pace.done || took > 400) return;
+    if (pace.done || dive || took > 400) return;
     pace.frames.push(took);
     if (pace.frames.length < FRAMES_PER_CHECK) return;
     const typical = pace.frames.sort((a, b) => a - b)[FRAMES_PER_CHECK >> 1];
@@ -785,7 +880,31 @@ export function createGlobe({
   }).observe(container);
 
   measure();
+  /** Turns the clicked city toward the viewer and enlarges the picture on it. */
+  function followDive(now, place) {
+    const at = Cesium.Math.clamp((now - dive.since) / dive.duration, 0, 1);
+    const eased = at * at * (3 - 2 * at);
+    const { lon, lat } = dive;
+    const turn = Cesium.Math.negativePiToPi(lon - place.longitude) * DIVE_TURN;
+    place.longitude += turn * eased;
+    place.latitude += (lat - place.latitude) * DIVE_TURN * eased;
+    return eased;
+  }
+  function focus(eased) {
+    Object.assign(lens, { zoom: 1, x: 0, y: 0 });
+    if (!dive) return;
+    const { x, y } = project(dive.ground, spot);
+    const zoom = DIVE_ZOOM ** eased;
+    // The city drifts to the middle of the screen.
+    const middleX = box.x + box.width / 2;
+    const middleY = box.y + box.height / 2;
+    lens.x = x + (middleX - x) * eased - x * zoom;
+    lens.y = y + (middleY - y) * eased - y * zoom;
+    lens.zoom = zoom;
+  }
+
   const start = performance.now();
+  let lastFrame = start;
   scene.preUpdate.addEventListener(() => {
     const now = performance.now();
     watchPace(now);
@@ -793,25 +912,33 @@ export function createGlobe({
     const turns = reducedMotion.matches
       ? 0
       : (now - start) / 1000 / SECONDS_PER_TURN;
-    const longitude =
-      START_LONGITUDE + (turns % 1) * Cesium.Math.TWO_PI + turned;
+    const place = {
+      longitude: START_LONGITUDE + (turns % 1) * Cesium.Math.TWO_PI + turned,
+      latitude,
+    };
+    const eased = dive ? followDive(now, place) : 0;
+    const { longitude } = place;
+    growDots(now - lastFrame);
+    lastFrame = now;
 
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
-    placeCamera(camera, longitude, latitude, distanceForShare);
+    placeCamera(camera, longitude, place.latitude, distanceForShare);
     Object.assign(eye, {
       distance: distanceForShare,
       sinLon: Math.sin(longitude),
       cosLon: Math.cos(longitude),
-      sinLat: Math.sin(latitude),
-      cosLat: Math.cos(latitude),
+      sinLat: Math.sin(place.latitude),
+      cosLat: Math.cos(place.latitude),
     });
+    focus(eased);
     const halfHeight = Math.tan(camera.frustum.fovy / 2) / HALF_VIEW;
     const halfWidth = halfHeight * camera.frustum.aspectRatio;
-    CROP.x = (halfWidth * box.size) / box.width;
-    CROP.y = (halfHeight * box.size) / box.height;
-    CROP.z = (box.size - 2 * box.x) / box.width - 1;
-    CROP.w = 1 - (box.size - 2 * box.y) / box.height;
+    const size = box.size * lens.zoom;
+    CROP.x = (halfWidth * size) / box.width;
+    CROP.y = (halfHeight * size) / box.height;
+    CROP.z = (size + 2 * (lens.x - box.x)) / box.width - 1;
+    CROP.w = 1 - (size + 2 * (lens.y - box.y)) / box.height;
 
     const pixelRatio = scene.drawingBufferWidth / clientWidth;
     for (const [name, layer] of drawn) {
@@ -824,13 +951,12 @@ export function createGlobe({
       if (name in MARKERS) uniforms.u_age = ageOf(markers.get(name));
     }
     if (menuOpen) onFrame(now);
-    if (hover && !press?.dragging) {
-      canvas.style.cursor = menuOpen
-        ? 'default'
-        : markerAt(...hover)
-          ? 'pointer'
-          : 'grab';
-      hover = null;
+    // Again and again: the Earth turns under a still mouse too.
+    if (hover && !press?.dragging && now - hoverAt > HOVER_EVERY) {
+      hoverAt = now;
+      const found = menuOpen ? null : underMouse(...hover);
+      canvas.style.cursor = menuOpen ? 'default' : found ? 'pointer' : 'grab';
+      hoverNews(found?.name === 'news' ? found.record : null);
     }
   });
 
@@ -841,7 +967,21 @@ export function createGlobe({
     /** Menu open: city lights in place of the live layers. */
     setMenuOpen(open) {
       menuOpen = open;
+      dive = null;
       reveal();
+      measure();
+    },
+    /** Zoom into the Earth at a place on the ground, for `duration` ms. */
+    dive(ground, duration) {
+      const { longitude, latitude: lat } =
+        Cesium.Cartographic.fromCartesian(ground);
+      dive = {
+        ground,
+        lon: longitude,
+        lat,
+        duration,
+        since: performance.now(),
+      };
       measure();
     },
     /**

@@ -6,6 +6,7 @@ import {
   currentTheme,
   isMenuOpen,
   menuLines,
+  onDive,
   onMenu,
   onTheme,
 } from './shell.js';
@@ -40,6 +41,7 @@ const globe = createGlobe({
   onFrame: menuLines.frame,
 });
 menuLines.setGlobe(globe);
+onDive(globe.dive);
 const card = createCard(document.querySelector('#card'), {
   onClose() {
     showing = 'nothing';
