@@ -2,7 +2,10 @@ import { createCard } from './card.js';
 import { createGlobe } from './globe.js';
 import { startLiveLayers } from './live.js';
 import { currentTheme, isMenuOpen, onMenu, onTheme } from './shell.js';
-import { ping } from './sounds.js';
+import { chime, ping, signal } from './sounds.js';
+
+/** What clicking each kind of marker sounds like; the others are silent. */
+const MARKER_SOUNDS = { news: ping, satellites: signal, flights: chime };
 
 const EMAIL = 'felipeashton11@gmail.com';
 
@@ -24,7 +27,7 @@ const globe = createGlobe({
   background: pageColor(),
   onPick(record) {
     if (record) {
-      if (record.kind === 'news') ping();
+      MARKER_SOUNDS[record.kind]?.();
       showing = 'marker';
       card.show(record);
     } else if (showing === 'marker') showNews();

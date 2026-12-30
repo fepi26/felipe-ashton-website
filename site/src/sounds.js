@@ -1,4 +1,4 @@
-/** The site's two short sounds, made in the browser: no files to load. */
+/** The site's short sounds, made in the browser: no files to load. */
 
 let context;
 /** Browsers allow sound only from a click or a tap, so this waits for one. */
@@ -10,9 +10,9 @@ export function wakeSound() {
 }
 
 /** One tone that fades away, optionally sliding to another pitch. */
-function tone(type, from, to, volume, seconds) {
+function tone(type, from, to, volume, seconds, delay = 0) {
   // A moment ahead, so a busy page does not clip the start.
-  const start = context.currentTime + 0.02;
+  const start = context.currentTime + 0.02 + delay;
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   oscillator.type = type;
@@ -31,6 +31,20 @@ export function ping() {
   if (!wakeSound()) return;
   tone('sine', 1318, 1318, 0.16, 0.7);
   tone('sine', 2637, 2637, 0.05, 0.35);
+}
+
+/** Two faint beeps, like a signal from orbit. Quieter than the ping. */
+export function signal() {
+  if (!wakeSound()) return;
+  tone('sine', 1760, 1760, 0.08, 0.13);
+  tone('sine', 1760, 1760, 0.055, 0.2, 0.16);
+}
+
+/** The single soft chime of an aircraft's seat belt sign. Quieter than the ping. */
+export function chime() {
+  if (!wakeSound()) return;
+  tone('sine', 587, 587, 0.075, 1.1);
+  tone('sine', 1174, 1174, 0.018, 0.6);
 }
 
 /** A short tap like a key's, and a real buzz on phones that allow it. */

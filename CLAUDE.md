@@ -101,7 +101,9 @@ Warm near-black woven cloth and off-white text. Links, tags and the menu are hol
   globe.
 - The globe can be turned by hand, with a mouse or a finger, while it keeps spinning. On
   phones, up and down still scrolls the page. Markers are larger and easier to tap there.
-- Clicking news, on the globe or its link in the card, makes a soft ping.
+- Clicking news, on the globe or its link in the card, makes a soft ping. Clicking a
+  satellite makes two faint beeps, a flight one soft seat-belt-sign chime. Both stay quieter
+  than the ping.
 - A source that fails shows nothing. Never show stale or invented data as live.
 - The existing news feed (GDELT) covers **conflict events only**. Label it honestly. If I
   want wider international relations news, propose a source and ask before adding it.
